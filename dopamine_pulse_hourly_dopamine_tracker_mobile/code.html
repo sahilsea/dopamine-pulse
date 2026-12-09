@@ -1,0 +1,675 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dopamine Pulse — Hourly Dopamine Tracker (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D98A6C',
+        'mood-radiant': '#4A6B5D',
+        'mood-calm': '#769889',
+        'mood-steady': '#8B928E',
+        'mood-tender': '#CA7D60',
+        'mood-heavy': '#845957',
+        'light-primary': '#325346',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#4A6B5D',
+        'light-on-primary-container': '#C6EAD8',
+        'light-secondary': '#8E4D33',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFDBCE',
+        'light-on-secondary-container': '#55200A',
+        'light-tertiary': '#694240',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDAD8',
+        'light-on-tertiary-container': '#492725',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FBF9F4',
+        'light-on-background': '#1B1C19',
+        'light-surface': '#FBF9F4',
+        'light-surface-dim': '#DBDAD5',
+        'light-surface-bright': '#FBF9F4',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F3EE',
+        'light-surface-container': '#F0EEE9',
+        'light-surface-container-high': '#EAE8E3',
+        'light-surface-container-highest': '#E4E2DD',
+        'light-on-surface': '#1B1C19',
+        'light-surface-variant': '#DDE4DF',
+        'light-on-surface-variant': '#414844',
+        'light-outline': '#727974',
+        'light-outline-variant': '#C1C8C3',
+        'light-inverse-surface': '#30312E',
+        'light-inverse-on-surface': '#F2F1EC',
+        'light-inverse-primary': '#ABCEBE',
+        'dark-primary': '#ABCEBE',
+        'dark-on-primary': '#15362A',
+        'dark-primary-container': '#4A6B5D',
+        'dark-on-primary-container': '#C6EAD8',
+        'dark-secondary': '#FFB59A',
+        'dark-on-secondary': '#55200A',
+        'dark-secondary-container': '#743820',
+        'dark-on-secondary-container': '#FFDBCE',
+        'dark-tertiary': '#F0B9B6',
+        'dark-on-tertiary': '#492725',
+        'dark-tertiary-container': '#845957',
+        'dark-on-tertiary-container': '#FFDAD8',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#131411',
+        'dark-on-background': '#E4E2DD',
+        'dark-surface': '#131411',
+        'dark-surface-dim': '#131411',
+        'dark-surface-bright': '#393936',
+        'dark-surface-container-lowest': '#0E0E0C',
+        'dark-surface-container-low': '#1B1C19',
+        'dark-surface-container': '#1F201D',
+        'dark-surface-container-high': '#2A2A27',
+        'dark-surface-container-highest': '#353532',
+        'dark-on-surface': '#E4E2DD',
+        'dark-surface-variant': '#414844',
+        'dark-on-surface-variant': '#C1C8C3',
+        'dark-outline': '#8B928E',
+        'dark-outline-variant': '#414844',
+        'dark-inverse-surface': '#E4E2DD',
+        'dark-inverse-on-surface': '#30312E',
+        'dark-inverse-primary': '#446557',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '500' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '180ms',
+        'surface-enter': '260ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@300;400;500;600&amp;family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] bg-light-surface text-light-on-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Compact Mobile App Header -->
+    <header class="w-full max-w-[420px] mx-auto px-gutter-md pt-gutter-lg pb-gutter-md flex items-center justify-between gap-gutter-sm">
+      <div class="flex flex-col gap-gutter-xs">
+        <div class="flex items-baseline gap-gutter-xs tracking-tight">
+          <span class="font-headline font-normal text-headline-md text-light-on-surface" data-design-text-token="headline-md">Dopamine</span>
+          <span class="font-headline font-normal italic text-headline-md text-light-primary" data-design-text-token="headline-md">Pulse</span>
+        </div>
+        <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Tue, Dec 8</span>
+      </div>
+
+      <button id="reminder-toggle-btn" type="button" aria-pressed="true" class="inline-flex items-center gap-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-md py-gutter-sm min-h-[44px] transition-colors duration-state-change ease-state-change hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+        <span id="reminder-bell-icon" class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">notifications_active</span>
+        <span id="reminder-status-text" class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Next 3:00 pm</span>
+      </button>
+    </header>
+
+    <!-- Vertical Mobile Workspace -->
+    <main class="w-full max-w-[420px] mx-auto px-gutter-md pb-gutter-xl flex-1 flex flex-col gap-gutter-md">
+
+      <!-- Prominent Hourly Dopamine Level Tracker Graph Card -->
+      <section aria-labelledby="dopamine-graph-heading">
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-light-surface-container-lowest p-gutter-md flex flex-col gap-gutter-md">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-gutter-xs">
+              <h1 id="dopamine-graph-heading" class="font-display text-display-lg-mobile text-light-on-surface text-balance" data-design-text-token="display-lg-mobile">
+                Hourly dopamine
+              </h1>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+                Single-day curve · 7a to 9p
+              </p>
+            </div>
+
+            <div class="flex items-center gap-gutter-xs shrink-0">
+              <!-- COMPONENT: button-icon -->
+              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Previous day" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container text-light-on-surface-variant transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_left</span>
+              </button>
+              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Next day" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container text-light-on-surface-variant transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
+          </header>
+
+          <!-- Compact Glanceable Dopamine Metrics -->
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <div class="rounded-md bg-light-surface-container-low p-gutter-sm flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Current level</span>
+              <span id="metric-current" class="font-title text-title-md text-light-on-surface tabular-nums" data-design-text-token="title-md">74% · Engaged</span>
+            </div>
+            <div class="rounded-md bg-light-surface-container-low p-gutter-sm flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Daily peak</span>
+              <span id="metric-peak" class="font-title text-title-md text-light-on-surface tabular-nums" data-design-text-token="title-md">86% at 1:00 pm</span>
+            </div>
+          </div>
+
+          <!-- Single-Day Hour-by-Hour Dopamine SVG Graph -->
+          <div class="rounded-md bg-light-surface-container-low p-gutter-sm flex flex-col gap-gutter-xs">
+            <span id="chart-hover-detail" class="font-mono text-mono-md text-light-primary tabular-nums" data-design-text-token="mono-md">Tap any hour dot to inspect</span>
+            <div class="w-full overflow-hidden">
+              <svg id="dopamine-trend-svg" viewBox="0 0 340 210" class="w-full h-auto" role="img" aria-label="Hourly dopamine level graph for a single day">
+                <defs>
+                  <linearGradient id="dopamineAreaGradMobile" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#4A6B5D" stop-opacity="0.24"></stop>
+                    <stop offset="100%" stop-color="#4A6B5D" stop-opacity="0.02"></stop>
+                  </linearGradient>
+                </defs>
+                <g id="chart-grid"></g>
+                <path id="chart-area" fill="url(#dopamineAreaGradMobile)"></path>
+                <path id="chart-line" fill="none" stroke="#325346" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+                <g id="chart-points"></g>
+                <g id="chart-x-labels"></g>
+              </svg>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Hourly Dopamine Check-in Composer -->
+      <section aria-labelledby="checkin-heading">
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-md bg-light-surface-container-lowest p-gutter-md flex flex-col gap-gutter-md">
+          <!-- Gentle Reminder Banner -->
+          <div id="gentle-reminder-banner" class="rounded-md bg-light-secondary-container/45 p-gutter-sm flex flex-col gap-gutter-sm">
+            <div class="flex items-start gap-gutter-xs">
+              <span class="material-symbols-outlined text-title-md text-light-secondary shrink-0" aria-hidden="true">wb_twilight</span>
+              <p class="font-body text-body-md text-light-on-secondary-container text-pretty" data-design-text-token="body-md">
+                <span class="font-mono text-mono-md tabular-nums" id="active-hour-badge" data-design-text-token="mono-md">2:00 pm</span> check-in — Log your current dopamine drive.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-xs">
+              <!-- COMPONENT: button-secondary -->
+              <button id="snooze-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center rounded-full bg-light-secondary-container text-light-on-secondary-container px-gutter-md py-gutter-sm min-h-[40px] transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary">
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Snooze 30m</span>
+              </button>
+              <!-- COMPONENT: button-tertiary -->
+              <button id="skip-hour-btn" data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="inline-flex items-center justify-center rounded-full bg-transparent text-light-on-surface-variant px-gutter-md py-gutter-sm min-h-[40px] transition-colors duration-state-change ease-state-change hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Skip hour</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Dopamine Level Selector -->
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <h2 id="checkin-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Log dopamine</h2>
+              <span id="dopamine-readout" class="font-mono text-mono-md text-light-primary tabular-nums" data-design-text-token="mono-md">74% · Engaged</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-gutter-sm" role="radiogroup" aria-label="Dopamine level preset">
+              <button type="button" role="radio" aria-checked="false" data-dp-value="20" data-dp-label="Depleted" class="dp-option min-w-0 min-h-[52px] flex items-center justify-center gap-gutter-xs rounded-md bg-light-surface-container-low text-light-on-surface-variant px-gutter-sm py-gutter-sm transition-colors duration-state-change ease-state-change hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <span class="font-mono text-mono-md tabular-nums" data-design-text-token="mono-md">20%</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Depleted</span>
+              </button>
+
+              <button type="button" role="radio" aria-checked="false" data-dp-value="40" data-dp-label="Dipped" class="dp-option min-w-0 min-h-[52px] flex items-center justify-center gap-gutter-xs rounded-md bg-light-surface-container-low text-light-on-surface-variant px-gutter-sm py-gutter-sm transition-colors duration-state-change ease-state-change hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <span class="font-mono text-mono-md tabular-nums" data-design-text-token="mono-md">40%</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Dipped</span>
+              </button>
+
+              <button type="button" role="radio" aria-checked="false" data-dp-value="55" data-dp-label="Baseline" class="dp-option min-w-0 min-h-[52px] flex items-center justify-center gap-gutter-xs rounded-md bg-light-surface-container-low text-light-on-surface-variant px-gutter-sm py-gutter-sm transition-colors duration-state-change ease-state-change hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <span class="font-mono text-mono-md tabular-nums" data-design-text-token="mono-md">55%</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Baseline</span>
+              </button>
+
+              <button type="button" role="radio" aria-checked="true" data-dp-value="74" data-dp-label="Engaged" class="dp-option min-w-0 min-h-[52px] flex items-center justify-center gap-gutter-xs rounded-md bg-light-primary-container text-light-on-primary-container px-gutter-sm py-gutter-sm transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <span class="font-mono text-mono-md tabular-nums" data-design-text-token="mono-md">74%</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Engaged</span>
+              </button>
+
+              <button type="button" role="radio" aria-checked="false" data-dp-value="90" data-dp-label="Peaking" class="dp-option min-w-0 col-span-2 min-h-[52px] flex items-center justify-center gap-gutter-xs rounded-md bg-light-surface-container-low text-light-on-surface-variant px-gutter-sm py-gutter-sm transition-colors duration-state-change ease-state-change hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <span class="font-mono text-mono-md tabular-nums" data-design-text-token="mono-md">90%</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Peaking</span>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-gutter-md py-gutter-xs">
+              <label for="dopamine-range" class="font-label text-label-sm text-light-on-surface-variant shrink-0" data-design-text-token="label-sm">0–100%</label>
+              <input id="dopamine-range" type="range" min="5" max="100" step="1" value="74" aria-label="Dopamine level percentage" class="w-full accent-light-primary cursor-pointer">
+            </div>
+          </div>
+
+          <!-- Dopamine Triggers -->
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Current triggers</h3>
+            <div id="activity-chips" class="flex flex-wrap items-center gap-gutter-sm">
+              <!-- COMPONENT: chip-filter-selected -->
+              <button data-component-id="chip-filter-selected" data-component-type="chip" data-component-variant="filter" aria-pressed="true" type="button" data-activity="Sunlight" class="activity-chip inline-flex items-center gap-gutter-xs rounded-full bg-light-primary-container text-light-on-primary-container px-gutter-md py-gutter-sm min-h-[44px] transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">wb_sunny</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Sunlight</span>
+              </button>
+
+              <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" data-activity="Movement" class="activity-chip inline-flex items-center gap-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant px-gutter-md py-gutter-sm min-h-[44px] transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">directions_walk</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Movement</span>
+              </button>
+
+              <button data-component-id="chip-filter-selected" data-component-type="chip" data-component-variant="filter" aria-pressed="true" type="button" data-activity="Caffeine" class="activity-chip inline-flex items-center gap-gutter-xs rounded-full bg-light-primary-container text-light-on-primary-container px-gutter-md py-gutter-sm min-h-[44px] transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">local_cafe</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Caffeine</span>
+              </button>
+
+              <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" data-activity="Cold shower" class="activity-chip inline-flex items-center gap-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant px-gutter-md py-gutter-sm min-h-[44px] transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">shower</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Cold shower</span>
+              </button>
+
+              <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" data-activity="Music" class="activity-chip inline-flex items-center gap-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant px-gutter-md py-gutter-sm min-h-[44px] transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">headphones</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Music</span>
+              </button>
+
+              <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" data-activity="Screen scroll" class="activity-chip inline-flex items-center gap-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant px-gutter-md py-gutter-sm min-h-[44px] transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">smartphone</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Screen scroll</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Full-Width Primary Save -->
+          <div class="flex flex-col gap-gutter-xs pt-gutter-xs">
+            <!-- COMPONENT: button-primary -->
+            <button id="save-checkin-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-sm min-h-[48px] transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface-container-lowest">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Save dopamine log</span>
+            </button>
+            <p id="save-feedback" class="font-label text-label-sm text-light-primary hidden" role="status" data-design-text-token="label-sm"></p>
+          </div>
+        </article>
+      </section>
+
+      <!-- Single-Day Hourly Log Card -->
+      <section aria-labelledby="hourly-log-heading">
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-light-surface-container-lowest p-gutter-md flex flex-col gap-gutter-md">
+          <header>
+            <h2 id="hourly-log-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Today&#39;s hourly log</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Tap an hour to edit its reading</p>
+          </header>
+          <div id="hourly-timeline-list" class="flex flex-col gap-gutter-sm"></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const daySlots = [
+        { short: '7a', hour: '7:00 am', level: 48, triggers: ['Sunlight'] },
+        { short: '8a', hour: '8:00 am', level: 64, triggers: ['Cold shower'] },
+        { short: '9a', hour: '9:00 am', level: 72, triggers: ['Caffeine'] },
+        { short: '10a', hour: '10:00 am', level: 78, triggers: ['Music'] },
+        { short: '11a', hour: '11:00 am', level: 61, triggers: ['Screen scroll'] },
+        { short: '12p', hour: '12:00 pm', level: 54, triggers: ['Movement'] },
+        { short: '1p', hour: '1:00 pm', level: 86, triggers: ['Sunlight', 'Movement'] },
+        { short: '2p', hour: '2:00 pm', level: 74, triggers: ['Sunlight', 'Caffeine'] },
+        { short: '3p', hour: '3:00 pm', level: null, triggers: [] },
+        { short: '4p', hour: '4:00 pm', level: null, triggers: [] },
+        { short: '5p', hour: '5:00 pm', level: null, triggers: [] },
+        { short: '6p', hour: '6:00 pm', level: null, triggers: [] },
+        { short: '7p', hour: '7:00 pm', level: null, triggers: [] },
+        { short: '8p', hour: '8:00 pm', level: null, triggers: [] },
+        { short: '9p', hour: '9:00 pm', level: null, triggers: [] }
+      ];
+
+      let selectedHour = '2:00 pm';
+      let selectedLevel = 74;
+
+      function getBandLabel(val) {
+        if (val < 30) return 'Depleted';
+        if (val < 48) return 'Dipped';
+        if (val < 65) return 'Baseline';
+        if (val < 82) return 'Engaged';
+        return 'Peaking';
+      }
+
+      function getDotClass(val) {
+        if (val < 30) return 'bg-mood-heavy';
+        if (val < 48) return 'bg-mood-tender';
+        if (val < 65) return 'bg-mood-steady';
+        if (val < 82) return 'bg-mood-calm';
+        return 'bg-mood-radiant';
+      }
+
+      const dpOptions = document.querySelectorAll('.dp-option');
+      const dpRange = document.getElementById('dopamine-range');
+      const dpReadout = document.getElementById('dopamine-readout');
+      const activityChips = document.querySelectorAll('.activity-chip');
+      const saveBtn = document.getElementById('save-checkin-btn');
+      const saveFeedback = document.getElementById('save-feedback');
+      const timelineList = document.getElementById('hourly-timeline-list');
+      const activeHourBadge = document.getElementById('active-hour-badge');
+      const reminderToggleBtn = document.getElementById('reminder-toggle-btn');
+      const reminderStatusText = document.getElementById('reminder-status-text');
+      const reminderBellIcon = document.getElementById('reminder-bell-icon');
+      const snoozeBtn = document.getElementById('snooze-btn');
+      const skipBtn = document.getElementById('skip-hour-btn');
+
+      function setDopamineLevel(val) {
+        selectedLevel = Number(val);
+        dpRange.value = String(selectedLevel);
+        const label = getBandLabel(selectedLevel);
+        dpReadout.textContent = selectedLevel + '% · ' + label;
+
+        dpOptions.forEach((btn) => {
+          const presetVal = Number(btn.getAttribute('data-dp-value'));
+          const isMatch = Math.abs(presetVal - selectedLevel) <= 7 && btn.getAttribute('data-dp-label') === label;
+          btn.setAttribute('aria-checked', isMatch ? 'true' : 'false');
+          if (isMatch) {
+            btn.classList.remove('bg-light-surface-container-low', 'text-light-on-surface-variant', 'hover:bg-light-surface-container');
+            btn.classList.add('bg-light-primary-container', 'text-light-on-primary-container');
+          } else {
+            btn.classList.remove('bg-light-primary-container', 'text-light-on-primary-container');
+            btn.classList.add('bg-light-surface-container-low', 'text-light-on-surface-variant', 'hover:bg-light-surface-container');
+          }
+        });
+      }
+
+      function setTriggers(list) {
+        activityChips.forEach((chip) => {
+          const name = chip.getAttribute('data-activity');
+          const active = list.includes(name);
+          chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+          if (active) {
+            chip.setAttribute('data-component-id', 'chip-filter-selected');
+            chip.classList.remove('bg-light-surface-container', 'text-light-on-surface-variant', 'hover:bg-light-surface-container-high', 'hover:text-light-on-surface');
+            chip.classList.add('bg-light-primary-container', 'text-light-on-primary-container');
+          } else {
+            chip.setAttribute('data-component-id', 'chip-with-icon');
+            chip.classList.remove('bg-light-primary-container', 'text-light-on-primary-container');
+            chip.classList.add('bg-light-surface-container', 'text-light-on-surface-variant', 'hover:bg-light-surface-container-high', 'hover:text-light-on-surface');
+          }
+        });
+      }
+
+      function renderTimeline() {
+        timelineList.innerHTML = '';
+        const logged = daySlots.filter((s) => s.level !== null).reverse().slice(0, 5);
+        logged.forEach((entry) => {
+          const isSelected = entry.hour === selectedHour;
+          const row = document.createElement('div');
+          row.setAttribute('role', 'button');
+          row.setAttribute('tabindex', '0');
+          row.setAttribute('data-component-id', isSelected ? 'card-interactive-selected' : 'card-interactive-2');
+          row.setAttribute('data-component-type', 'card');
+          row.setAttribute('data-component-variant', 'interactive');
+          row.className = isSelected
+            ? 'rounded-md bg-light-surface-variant p-gutter-md min-h-[56px] flex items-center justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary'
+            : 'rounded-md bg-light-surface-container-low p-gutter-md min-h-[56px] flex items-center justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change ease-state-change hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary';
+
+          const left = document.createElement('div');
+          left.className = 'flex items-center gap-gutter-sm min-w-0';
+
+          const dot = document.createElement('span');
+          dot.className = 'w-3 h-3 rounded-full shrink-0 ' + getDotClass(entry.level);
+          dot.setAttribute('aria-hidden', 'true');
+
+          const textWrap = document.createElement('div');
+          textWrap.className = 'flex flex-col min-w-0';
+
+          const title = document.createElement('span');
+          title.className = 'font-title text-title-md text-light-on-surface tabular-nums';
+          title.setAttribute('data-design-text-token', 'title-md');
+          title.textContent = entry.level + '% · ' + getBandLabel(entry.level);
+
+          const sub = document.createElement('span');
+          sub.className = 'font-body text-body-md text-light-on-surface-variant';
+          sub.setAttribute('data-design-text-token', 'body-md');
+          sub.textContent = entry.triggers.length ? entry.triggers.join(' · ') : 'No triggers tagged';
+
+          textWrap.appendChild(title);
+          textWrap.appendChild(sub);
+          left.appendChild(dot);
+          left.appendChild(textWrap);
+
+          const time = document.createElement('span');
+          time.className = 'font-mono text-mono-md text-light-on-surface-variant tabular-nums shrink-0';
+          time.setAttribute('data-design-text-token', 'mono-md');
+          time.textContent = entry.hour;
+
+          row.appendChild(left);
+          row.appendChild(time);
+
+          const selectEntry = () => {
+            selectedHour = entry.hour;
+            activeHourBadge.textContent = entry.hour;
+            setDopamineLevel(entry.level);
+            setTriggers(entry.triggers);
+            renderTimeline();
+          };
+
+          row.addEventListener('click', selectEntry);
+          row.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              selectEntry();
+            }
+          });
+
+          timelineList.appendChild(row);
+        });
+      }
+
+      const chartGrid = document.getElementById('chart-grid');
+      const chartArea = document.getElementById('chart-area');
+      const chartLine = document.getElementById('chart-line');
+      const chartPoints = document.getElementById('chart-points');
+      const chartXLabels = document.getElementById('chart-x-labels');
+      const chartHoverDetail = document.getElementById('chart-hover-detail');
+
+      function renderDopamineChart() {
+        const W = 340, H = 210, padL = 40, padR = 12, padT = 14, padB = 28;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+        chartGrid.innerHTML = '';
+        chartPoints.innerHTML = '';
+        chartXLabels.innerHTML = '';
+
+        [100, 75, 50, 25, 0].forEach((val) => {
+          const y = padT + ((100 - val) / 100) * plotH;
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', padL); line.setAttribute('x2', W - padR);
+          line.setAttribute('y1', y); line.setAttribute('y2', y);
+          line.setAttribute('stroke', val === 50 ? '#90B3A3' : '#DDE4DF');
+          line.setAttribute('stroke-width', val === 50 ? '1.5' : '1');
+          if (val === 50) line.setAttribute('stroke-dasharray', '4 4');
+          chartGrid.appendChild(line);
+
+          const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          text.setAttribute('x', padL - 6); text.setAttribute('y', y + 4);
+          text.setAttribute('text-anchor', 'end'); text.setAttribute('fill', '#414844');
+          text.setAttribute('font-size', '10'); text.setAttribute('font-family', 'Source Code Pro, monospace');
+          text.textContent = val + '%';
+          chartGrid.appendChild(text);
+        });
+
+        const loggedCoords = [];
+        daySlots.forEach((slot, idx) => {
+          const x = padL + (idx / (daySlots.length - 1)) * plotW;
+          if (idx % 2 === 0) {
+            const xLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            xLabel.setAttribute('x', x); xLabel.setAttribute('y', H - 8);
+            xLabel.setAttribute('text-anchor', 'middle');
+            xLabel.setAttribute('fill', slot.level !== null ? '#1B1C19' : '#727974');
+            xLabel.setAttribute('font-size', '10'); xLabel.setAttribute('font-family', 'Source Code Pro, monospace');
+            xLabel.textContent = slot.short;
+            chartXLabels.appendChild(xLabel);
+          }
+
+          if (slot.level !== null) {
+            loggedCoords.push({ x, y: padT + ((100 - slot.level) / 100) * plotH, ...slot });
+          }
+        });
+
+        if (loggedCoords.length > 0) {
+          let linePath = `M ${loggedCoords[0].x} ${loggedCoords[0].y}`;
+          for (let i = 0; i < loggedCoords.length - 1; i++) {
+            const cx = (loggedCoords[i].x + loggedCoords[i + 1].x) / 2;
+            linePath += ` C ${cx} ${loggedCoords[i].y}, ${cx} ${loggedCoords[i + 1].y}, ${loggedCoords[i + 1].x} ${loggedCoords[i + 1].y}`;
+          }
+          const bottomY = padT + plotH;
+          chartLine.setAttribute('d', linePath);
+          chartArea.setAttribute('d', `${linePath} L ${loggedCoords[loggedCoords.length - 1].x} ${bottomY} L ${loggedCoords[0].x} ${bottomY} Z`);
+
+          loggedCoords.forEach((pt) => {
+            const isCurrent = pt.hour === selectedHour;
+            const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            circle.setAttribute('cx', pt.x); circle.setAttribute('cy', pt.y);
+            circle.setAttribute('r', isCurrent ? '6' : '4.5');
+            circle.setAttribute('fill', isCurrent ? '#D98A6C' : '#FFFFFF');
+            circle.setAttribute('stroke', isCurrent ? '#8E4D33' : '#325346');
+            circle.setAttribute('stroke-width', '2.5');
+            circle.style.cursor = 'pointer';
+            circle.addEventListener('click', () => {
+              selectedHour = pt.hour;
+              activeHourBadge.textContent = pt.hour;
+              setDopamineLevel(pt.level);
+              setTriggers(pt.triggers);
+              renderTimeline();
+              renderDopamineChart();
+              chartHoverDetail.textContent = `${pt.hour} · ${pt.level}% (${getBandLabel(pt.level)})`;
+            });
+            chartPoints.appendChild(circle);
+          });
+        }
+
+        const logged = daySlots.filter((s) => s.level !== null);
+        if (logged.length) {
+          const latest = logged[logged.length - 1];
+          const peak = logged.reduce((a, b) => (b.level > a.level ? b : a), logged[0]);
+          document.getElementById('metric-current').textContent = `${latest.level}% · ${getBandLabel(latest.level)}`;
+          document.getElementById('metric-peak').textContent = `${peak.level}% at ${peak.hour}`;
+        }
+      }
+
+      dpOptions.forEach((btn) => btn.addEventListener('click', () => setDopamineLevel(btn.getAttribute('data-dp-value'))));
+      dpRange.addEventListener('input', (e) => setDopamineLevel(e.target.value));
+
+      activityChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const isPressed = chip.getAttribute('aria-pressed') === 'true';
+          chip.setAttribute('aria-pressed', isPressed ? 'false' : 'true');
+          if (!isPressed) {
+            chip.setAttribute('data-component-id', 'chip-filter-selected');
+            chip.classList.remove('bg-light-surface-container', 'text-light-on-surface-variant', 'hover:bg-light-surface-container-high', 'hover:text-light-on-surface');
+            chip.classList.add('bg-light-primary-container', 'text-light-on-primary-container');
+          } else {
+            chip.setAttribute('data-component-id', 'chip-with-icon');
+            chip.classList.remove('bg-light-primary-container', 'text-light-on-primary-container');
+            chip.classList.add('bg-light-surface-container', 'text-light-on-surface-variant', 'hover:bg-light-surface-container-high', 'hover:text-light-on-surface');
+          }
+        });
+      });
+
+      saveBtn.addEventListener('click', () => {
+        const chosen = [];
+        activityChips.forEach((c) => { if (c.getAttribute('aria-pressed') === 'true') chosen.push(c.getAttribute('data-activity')); });
+        const target = daySlots.find((s) => s.hour === selectedHour);
+        if (target) {
+          target.level = selectedLevel;
+          target.triggers = chosen;
+        }
+        renderTimeline();
+        renderDopamineChart();
+        saveFeedback.textContent = `Saved ${selectedHour} (${selectedLevel}% · ${getBandLabel(selectedLevel)}).`;
+        saveFeedback.classList.remove('hidden');
+      });
+
+      reminderToggleBtn.addEventListener('click', () => {
+        const isOn = reminderToggleBtn.getAttribute('aria-pressed') === 'true';
+        reminderToggleBtn.setAttribute('aria-pressed', isOn ? 'false' : 'true');
+        reminderBellIcon.textContent = isOn ? 'notifications_paused' : 'notifications_active';
+        reminderStatusText.textContent = isOn ? 'Paused' : 'Next 3:00 pm';
+      });
+
+      snoozeBtn.addEventListener('click', () => {
+        reminderStatusText.textContent = 'Next 2:30 pm';
+        saveFeedback.textContent = 'Gentle reminder snoozed 30m.';
+        saveFeedback.classList.remove('hidden');
+      });
+
+      skipBtn.addEventListener('click', () => {
+        saveFeedback.textContent = `Skipped ${selectedHour}. Next check-in at 3:00 pm.`;
+        saveFeedback.classList.remove('hidden');
+      });
+
+      renderTimeline();
+      renderDopamineChart();
+    })();
+  </script>
+
+
+</body></html>

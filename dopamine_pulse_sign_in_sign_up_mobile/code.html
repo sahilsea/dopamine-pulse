@@ -1,0 +1,365 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dopamine Pulse — Sign In &amp; Sign Up (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D98A6C',
+        'mood-radiant': '#4A6B5D',
+        'mood-calm': '#769889',
+        'mood-steady': '#8B928E',
+        'mood-tender': '#CA7D60',
+        'mood-heavy': '#845957',
+        'light-primary': '#325346',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#4A6B5D',
+        'light-on-primary-container': '#C6EAD8',
+        'light-secondary': '#8E4D33',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFDBCE',
+        'light-on-secondary-container': '#55200A',
+        'light-tertiary': '#694240',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDAD8',
+        'light-on-tertiary-container': '#492725',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FBF9F4',
+        'light-on-background': '#1B1C19',
+        'light-surface': '#FBF9F4',
+        'light-surface-dim': '#DBDAD5',
+        'light-surface-bright': '#FBF9F4',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F3EE',
+        'light-surface-container': '#F0EEE9',
+        'light-surface-container-high': '#EAE8E3',
+        'light-surface-container-highest': '#E4E2DD',
+        'light-on-surface': '#1B1C19',
+        'light-surface-variant': '#DDE4DF',
+        'light-on-surface-variant': '#414844',
+        'light-outline': '#727974',
+        'light-outline-variant': '#C1C8C3',
+        'light-inverse-surface': '#30312E',
+        'light-inverse-on-surface': '#F2F1EC',
+        'light-inverse-primary': '#ABCEBE',
+        'dark-primary': '#ABCEBE',
+        'dark-on-primary': '#15362A',
+        'dark-primary-container': '#4A6B5D',
+        'dark-on-primary-container': '#C6EAD8',
+        'dark-secondary': '#FFB59A',
+        'dark-on-secondary': '#55200A',
+        'dark-secondary-container': '#743820',
+        'dark-on-secondary-container': '#FFDBCE',
+        'dark-tertiary': '#F0B9B6',
+        'dark-on-tertiary': '#492725',
+        'dark-tertiary-container': '#845957',
+        'dark-on-tertiary-container': '#FFDAD8',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#131411',
+        'dark-on-background': '#E4E2DD',
+        'dark-surface': '#131411',
+        'dark-surface-dim': '#131411',
+        'dark-surface-bright': '#393936',
+        'dark-surface-container-lowest': '#0E0E0C',
+        'dark-surface-container-low': '#1B1C19',
+        'dark-surface-container': '#1F201D',
+        'dark-surface-container-high': '#2A2A27',
+        'dark-surface-container-highest': '#353532',
+        'dark-on-surface': '#E4E2DD',
+        'dark-surface-variant': '#414844',
+        'dark-on-surface-variant': '#C1C8C3',
+        'dark-outline': '#8B928E',
+        'dark-outline-variant': '#414844',
+        'dark-inverse-surface': '#E4E2DD',
+        'dark-inverse-on-surface': '#30312E',
+        'dark-inverse-primary': '#446557',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '500' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '180ms',
+        'surface-enter': '260ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@300;400;500;600&amp;family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] bg-light-surface text-light-on-surface flex flex-col justify-between px-gutter-md py-gutter-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top-Left Minimalist Editorial Brand -->
+    <header class="w-full max-w-[390px] mx-auto flex items-center justify-start pt-gutter-md pb-gutter-lg">
+      <div class="flex items-baseline gap-gutter-xs tracking-tight">
+        <span class="font-headline font-normal text-headline-md text-light-on-surface" data-design-text-token="headline-md">Dopamine</span>
+        <span class="font-headline font-normal italic text-headline-md text-light-primary" data-design-text-token="headline-md">Pulse</span>
+      </div>
+    </header>
+
+    <!-- Main Mobile Auth Card -->
+    <main class="w-full max-w-[390px] mx-auto flex-1 flex flex-col justify-center">
+      <!-- COMPONENT: card-action -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+        <!-- Toggle: Sign in / Create account -->
+        <!-- COMPONENT: tabs-horizontal -->
+        <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+          <div role="tablist" aria-label="Authentication mode" class="grid grid-cols-2 gap-gutter-xs rounded-full bg-light-surface-container p-gutter-xs">
+            <button role="tab" id="tab-signin" aria-selected="true" aria-controls="panel-signin" tabindex="0" class="auth-tab rounded-full bg-light-surface-container-lowest text-light-on-surface px-gutter-sm py-gutter-sm min-h-[44px] transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Sign in</span>
+            </button>
+            <button role="tab" id="tab-signup" aria-selected="false" aria-controls="panel-signup" tabindex="-1" class="auth-tab rounded-full bg-transparent text-light-on-surface-variant px-gutter-sm py-gutter-sm min-h-[44px] transition-colors duration-state-change ease-state-change hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Create account</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sign In Panel -->
+        <div role="tabpanel" id="panel-signin" aria-labelledby="tab-signin" tabindex="0" class="flex flex-col gap-gutter-md">
+          <header class="flex flex-col gap-gutter-xs">
+            <h1 class="font-display text-display-lg-mobile text-light-on-surface text-balance" data-design-text-token="display-lg-mobile">Welcome back</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+              Step back into your quiet hourly rhythm.
+            </p>
+          </header>
+
+          <form id="signin-form" class="flex flex-col gap-gutter-md" novalidate>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="signin-email" class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Email address</label>
+              <input id="signin-email" type="email" autocomplete="email" placeholder="clara@stillwater.app" class="w-full rounded-DEFAULT bg-light-surface-container-low border-0 px-gutter-md py-gutter-sm min-h-[48px] font-body text-body-lg text-light-on-surface placeholder:text-light-on-surface-variant transition-colors duration-state-change ease-state-change focus:bg-light-surface-container-lowest focus:ring-2 focus:ring-light-primary">
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <label for="signin-password" class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Password</label>
+                <a href="#forgot" class="font-label text-label-sm text-light-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-sm py-gutter-xs px-gutter-xs">
+                  <span data-design-text-token="label-sm">Forgot password?</span>
+                </a>
+              </div>
+              <div class="relative flex items-center">
+                <input id="signin-password" type="password" autocomplete="current-password" placeholder="Enter your password" class="w-full rounded-DEFAULT bg-light-surface-container-low border-0 pl-gutter-md pr-12 py-gutter-sm min-h-[48px] font-body text-body-lg text-light-on-surface placeholder:text-light-on-surface-variant transition-colors duration-state-change ease-state-change focus:bg-light-surface-container-lowest focus:ring-2 focus:ring-light-primary">
+                <button type="button" data-toggle-password="signin-password" aria-label="Show password" class="pw-toggle absolute right-1 inline-flex items-center justify-center w-11 h-11 rounded-full text-light-on-surface-variant hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- COMPONENT: button-primary -->
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-sm min-h-[48px] transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface-container-lowest">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Sign in to Dopamine Pulse</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Create Account Panel -->
+        <div role="tabpanel" id="panel-signup" aria-labelledby="tab-signup" tabindex="0" class="hidden flex-col gap-gutter-md">
+          <header class="flex flex-col gap-gutter-xs">
+            <h1 class="font-display text-display-lg-mobile text-light-on-surface text-balance" data-design-text-token="display-lg-mobile">Begin your log</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+              A calm space for hourly check-ins and trends.
+            </p>
+          </header>
+
+          <form id="signup-form" class="flex flex-col gap-gutter-md" novalidate>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="signup-name" class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">First name (optional)</label>
+              <input id="signup-name" type="text" autocomplete="given-name" placeholder="How should we greet you?" class="w-full rounded-DEFAULT bg-light-surface-container-low border-0 px-gutter-md py-gutter-sm min-h-[48px] font-body text-body-lg text-light-on-surface placeholder:text-light-on-surface-variant transition-colors duration-state-change ease-state-change focus:bg-light-surface-container-lowest focus:ring-2 focus:ring-light-primary">
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="signup-email" class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Email address</label>
+              <input id="signup-email" type="email" autocomplete="email" placeholder="you@example.com" class="w-full rounded-DEFAULT bg-light-surface-container-low border-0 px-gutter-md py-gutter-sm min-h-[48px] font-body text-body-lg text-light-on-surface placeholder:text-light-on-surface-variant transition-colors duration-state-change ease-state-change focus:bg-light-surface-container-lowest focus:ring-2 focus:ring-light-primary">
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="signup-password" class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Create password</label>
+              <div class="relative flex items-center">
+                <input id="signup-password" type="password" autocomplete="new-password" placeholder="At least 8 characters" class="w-full rounded-DEFAULT bg-light-surface-container-low border-0 pl-gutter-md pr-12 py-gutter-sm min-h-[48px] font-body text-body-lg text-light-on-surface placeholder:text-light-on-surface-variant transition-colors duration-state-change ease-state-change focus:bg-light-surface-container-lowest focus:ring-2 focus:ring-light-primary">
+                <button type="button" data-toggle-password="signup-password" aria-label="Show password" class="pw-toggle absolute right-1 inline-flex items-center justify-center w-11 h-11 rounded-full text-light-on-surface-variant hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- COMPONENT: button-primary -->
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-sm min-h-[48px] transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface-container-lowest">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Create account</span>
+            </button>
+          </form>
+        </div>
+
+        <p id="auth-feedback" class="font-label text-label-sm text-light-primary hidden" role="status" data-design-text-token="label-sm"></p>
+
+        <!-- Minimal-Friction Divider & Quick Options -->
+        <div class="flex items-center gap-gutter-sm">
+          <span class="flex-1 h-px bg-light-surface-container-high" aria-hidden="true"></span>
+          <span class="font-label text-label-sm text-light-on-surface-variant shrink-0" data-design-text-token="label-sm">Or continue with</span>
+          <span class="flex-1 h-px bg-light-surface-container-high" aria-hidden="true"></span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <!-- COMPONENT: button-tertiary -->
+          <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="social-btn inline-flex items-center justify-center rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-md py-gutter-sm min-h-[48px] transition-colors duration-state-change ease-state-change hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Google</span>
+          </button>
+          <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="social-btn inline-flex items-center justify-center rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-md py-gutter-sm min-h-[48px] transition-colors duration-state-change ease-state-change hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Apple</span>
+          </button>
+        </div>
+      </article>
+    </main>
+
+    <footer class="w-full max-w-[390px] mx-auto pt-gutter-md text-center">
+      <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+        Private &amp; encrypted on your Dopamine Pulse space.
+      </p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const tabSignin = document.getElementById('tab-signin');
+      const tabSignup = document.getElementById('tab-signup');
+      const panelSignin = document.getElementById('panel-signin');
+      const panelSignup = document.getElementById('panel-signup');
+      const feedback = document.getElementById('auth-feedback');
+
+      function activateTab(mode) {
+        const isSignin = mode === 'signin';
+        tabSignin.setAttribute('aria-selected', isSignin ? 'true' : 'false');
+        tabSignin.setAttribute('tabindex', isSignin ? '0' : '-1');
+        tabSignup.setAttribute('aria-selected', isSignin ? 'false' : 'true');
+        tabSignup.setAttribute('tabindex', isSignin ? '-1' : '0');
+
+        if (isSignin) {
+          tabSignin.classList.add('bg-light-surface-container-lowest', 'text-light-on-surface');
+          tabSignin.classList.remove('bg-transparent', 'text-light-on-surface-variant');
+          tabSignup.classList.remove('bg-light-surface-container-lowest', 'text-light-on-surface');
+          tabSignup.classList.add('bg-transparent', 'text-light-on-surface-variant');
+          panelSignin.classList.remove('hidden');
+          panelSignin.classList.add('flex');
+          panelSignup.classList.add('hidden');
+          panelSignup.classList.remove('flex');
+        } else {
+          tabSignup.classList.add('bg-light-surface-container-lowest', 'text-light-on-surface');
+          tabSignup.classList.remove('bg-transparent', 'text-light-on-surface-variant');
+          tabSignin.classList.remove('bg-light-surface-container-lowest', 'text-light-on-surface');
+          tabSignin.classList.add('bg-transparent', 'text-light-on-surface-variant');
+          panelSignup.classList.remove('hidden');
+          panelSignup.classList.add('flex');
+          panelSignin.classList.add('hidden');
+          panelSignin.classList.remove('flex');
+        }
+        feedback.classList.add('hidden');
+      }
+
+      tabSignin.addEventListener('click', () => activateTab('signin'));
+      tabSignup.addEventListener('click', () => activateTab('signup'));
+
+      document.querySelectorAll('.pw-toggle').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(btn.getAttribute('data-toggle-password'));
+          const icon = btn.querySelector('.material-symbols-outlined');
+          const show = target.type === 'password';
+          target.type = show ? 'text' : 'password';
+          icon.textContent = show ? 'visibility_off' : 'visibility';
+          btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        });
+      });
+
+      document.getElementById('signin-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        feedback.textContent = 'Welcome back — opening your Dopamine Pulse space.';
+        feedback.classList.remove('hidden');
+      });
+
+      document.getElementById('signup-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        feedback.textContent = 'Account ready — taking you to your first check-in.';
+        feedback.classList.remove('hidden');
+      });
+
+      document.querySelectorAll('.social-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          feedback.textContent = `Continuing with ${btn.textContent.trim()}...`;
+          feedback.classList.remove('hidden');
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

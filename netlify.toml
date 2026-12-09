@@ -1,0 +1,7 @@
+[build]
+  publish = "frontend"
+
+[[redirects]]
+  from = "/auth"
+  to = "/auth.html"
+  status = 200

@@ -1,0 +1,476 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dopamine Pulse — Sign In &amp; Sign Up</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D98A6C',
+        'mood-radiant': '#4A6B5D',
+        'mood-calm': '#769889',
+        'mood-steady': '#8B928E',
+        'mood-tender': '#CA7D60',
+        'mood-heavy': '#845957',
+        'light-primary': '#325346',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#4A6B5D',
+        'light-on-primary-container': '#C6EAD8',
+        'light-secondary': '#8E4D33',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFDBCE',
+        'light-on-secondary-container': '#55200A',
+        'light-tertiary': '#694240',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDAD8',
+        'light-on-tertiary-container': '#492725',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FBF9F4',
+        'light-on-background': '#1B1C19',
+        'light-surface': '#FBF9F4',
+        'light-surface-dim': '#DBDAD5',
+        'light-surface-bright': '#FBF9F4',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F3EE',
+        'light-surface-container': '#F0EEE9',
+        'light-surface-container-high': '#EAE8E3',
+        'light-surface-container-highest': '#E4E2DD',
+        'light-on-surface': '#1B1C19',
+        'light-surface-variant': '#DDE4DF',
+        'light-on-surface-variant': '#414844',
+        'light-outline': '#727974',
+        'light-outline-variant': '#C1C8C3',
+        'light-inverse-surface': '#30312E',
+        'light-inverse-on-surface': '#F2F1EC',
+        'light-inverse-primary': '#ABCEBE',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '500' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '180ms',
+        'surface-enter': '260ms',
+        'surface-exit': '160ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+      },
+    },
+  },
+};
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@300;400;500;600&amp;family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen bg-light-surface text-light-on-surface flex flex-col justify-between">
+
+    <!-- Top-Left Minimalist Editorial Brand -->
+    <header class="w-full max-w-[1200px] mx-auto px-gutter-md md:px-gutter-xl pt-gutter-lg md:pt-gutter-xl pb-gutter-md flex items-center justify-between">
+      <div class="flex items-baseline gap-gutter-xs tracking-tight">
+        <span class="font-headline font-normal text-headline-md md:text-headline-lg text-light-on-surface">Dopamine</span>
+        <span class="font-headline font-normal italic text-headline-md md:text-headline-lg text-light-primary">Pulse</span>
+      </div>
+    </header>
+
+    <!-- Centered Calm Auth Card -->
+    <main class="w-full max-w-[460px] mx-auto px-gutter-md pb-section flex-1 flex flex-col justify-center">
+      <article class="rounded-lg md:rounded-xl bg-light-surface-container-lowest p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md md:gap-gutter-lg">
+        <!-- Toggle: Sign in / Create account -->
+        <div id="auth-tablist-wrap">
+          <div role="tablist" aria-label="Authentication mode" class="grid grid-cols-2 gap-gutter-xs rounded-full bg-light-surface-container p-gutter-xs">
+            <button role="tab" id="tab-signin" aria-selected="true" aria-controls="panel-signin" tabindex="0" class="auth-tab rounded-full bg-light-surface-container-lowest text-light-on-surface px-gutter-sm md:px-gutter-md py-gutter-sm min-h-[44px] transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <span class="font-label text-label-lg">Sign in</span>
+            </button>
+            <button role="tab" id="tab-signup" aria-selected="false" aria-controls="panel-signup" tabindex="-1" class="auth-tab rounded-full bg-transparent text-light-on-surface-variant px-gutter-sm md:px-gutter-md py-gutter-sm min-h-[44px] transition-colors duration-state-change ease-state-change hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <span class="font-label text-label-lg">Create account</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sign In Panel -->
+        <div role="tabpanel" id="panel-signin" aria-labelledby="tab-signin" tabindex="0" class="flex flex-col gap-gutter-md md:gap-gutter-lg">
+          <header class="flex flex-col gap-gutter-xs">
+            <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance">Welcome back</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+              Step back into your quiet hourly rhythm.
+            </p>
+          </header>
+
+          <form id="signin-form" class="flex flex-col gap-gutter-md" novalidate>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="signin-email" class="font-label text-label-lg text-light-on-surface">Email address</label>
+              <input id="signin-email" type="email" required autocomplete="email" placeholder="clara@stillwater.app" class="w-full rounded-DEFAULT bg-light-surface-container-low border-0 px-gutter-md py-gutter-sm min-h-[48px] font-body text-body-lg text-light-on-surface placeholder:text-light-on-surface-variant transition-colors duration-state-change ease-state-change focus:bg-light-surface-container-lowest focus:ring-2 focus:ring-light-primary">
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <label for="signin-password" class="font-label text-label-lg text-light-on-surface">Password</label>
+                <button id="open-forgot-btn" type="button" class="font-label text-label-sm text-light-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-sm px-gutter-xs">
+                  Forgot password?
+                </button>
+              </div>
+              <div class="relative flex items-center">
+                <input id="signin-password" type="password" required autocomplete="current-password" placeholder="Enter your password" class="w-full rounded-DEFAULT bg-light-surface-container-low border-0 pl-gutter-md pr-12 py-gutter-sm min-h-[48px] font-body text-body-lg text-light-on-surface placeholder:text-light-on-surface-variant transition-colors duration-state-change ease-state-change focus:bg-light-surface-container-lowest focus:ring-2 focus:ring-light-primary">
+                <button type="button" data-toggle-password="signin-password" aria-label="Show password" class="pw-toggle absolute right-2 inline-flex items-center justify-center w-9 h-9 rounded-full text-light-on-surface-variant hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </div>
+
+            <button id="signin-submit-btn" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-sm min-h-[48px] mt-gutter-xs transition-colors duration-state-change ease-state-change hover:bg-light-primary-container disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface-container-lowest">
+              <span class="font-label text-label-lg">Sign in to Dopamine Pulse</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Create Account Panel -->
+        <div role="tabpanel" id="panel-signup" aria-labelledby="tab-signup" tabindex="0" class="hidden flex-col gap-gutter-md md:gap-gutter-lg">
+          <header class="flex flex-col gap-gutter-xs">
+            <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance">Begin your log</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+              A calm space for hourly check-ins and gentle trends.
+            </p>
+          </header>
+
+          <form id="signup-form" class="flex flex-col gap-gutter-md" novalidate>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="signup-name" class="font-label text-label-lg text-light-on-surface">First name (optional)</label>
+              <input id="signup-name" type="text" autocomplete="given-name" placeholder="How should we greet you?" class="w-full rounded-DEFAULT bg-light-surface-container-low border-0 px-gutter-md py-gutter-sm min-h-[48px] font-body text-body-lg text-light-on-surface placeholder:text-light-on-surface-variant transition-colors duration-state-change ease-state-change focus:bg-light-surface-container-lowest focus:ring-2 focus:ring-light-primary">
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="signup-email" class="font-label text-label-lg text-light-on-surface">Email address</label>
+              <input id="signup-email" type="email" required autocomplete="email" placeholder="you@example.com" class="w-full rounded-DEFAULT bg-light-surface-container-low border-0 px-gutter-md py-gutter-sm min-h-[48px] font-body text-body-lg text-light-on-surface placeholder:text-light-on-surface-variant transition-colors duration-state-change ease-state-change focus:bg-light-surface-container-lowest focus:ring-2 focus:ring-light-primary">
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="signup-password" class="font-label text-label-lg text-light-on-surface">Create password</label>
+              <div class="relative flex items-center">
+                <input id="signup-password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters" class="w-full rounded-DEFAULT bg-light-surface-container-low border-0 pl-gutter-md pr-12 py-gutter-sm min-h-[48px] font-body text-body-lg text-light-on-surface placeholder:text-light-on-surface-variant transition-colors duration-state-change ease-state-change focus:bg-light-surface-container-lowest focus:ring-2 focus:ring-light-primary">
+                <button type="button" data-toggle-password="signup-password" aria-label="Show password" class="pw-toggle absolute right-2 inline-flex items-center justify-center w-9 h-9 rounded-full text-light-on-surface-variant hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </div>
+
+            <button id="signup-submit-btn" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-sm min-h-[48px] mt-gutter-xs transition-colors duration-state-change ease-state-change hover:bg-light-primary-container disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface-container-lowest">
+              <span class="font-label text-label-lg">Create account</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Forgot / Reset Password Panel -->
+        <div id="panel-forgot" class="hidden flex-col gap-gutter-md">
+          <header class="flex flex-col gap-gutter-xs">
+            <h1 class="font-display text-display-lg-mobile text-light-on-surface text-balance">Reset password</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+              Request a reset token for your email address.
+            </p>
+          </header>
+
+          <form id="forgot-form" class="flex flex-col gap-gutter-md" novalidate>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="forgot-email" class="font-label text-label-lg text-light-on-surface">Email address</label>
+              <input id="forgot-email" type="email" required placeholder="clara@stillwater.app" class="w-full rounded-DEFAULT bg-light-surface-container-low border-0 px-gutter-md py-gutter-sm min-h-[48px] font-body text-body-lg text-light-on-surface placeholder:text-light-on-surface-variant focus:bg-light-surface-container-lowest focus:ring-2 focus:ring-light-primary">
+            </div>
+            <button type="submit" class="w-full inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-sm min-h-[48px] transition-colors duration-state-change ease-state-change hover:bg-light-primary-container">
+              <span class="font-label text-label-lg">Request reset token</span>
+            </button>
+          </form>
+
+          <form id="reset-form" class="hidden flex-col gap-gutter-md pt-gutter-sm border-t border-light-surface-container-high" novalidate>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="reset-token" class="font-label text-label-lg text-light-on-surface">Reset token</label>
+              <input id="reset-token" type="text" required placeholder="Paste reset token" class="w-full rounded-DEFAULT bg-light-surface-container-low border-0 px-gutter-md py-gutter-sm min-h-[48px] font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:bg-light-surface-container-lowest focus:ring-2 focus:ring-light-primary">
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="reset-new-password" class="font-label text-label-lg text-light-on-surface">New password</label>
+              <input id="reset-new-password" type="password" required minlength="8" placeholder="At least 8 characters" class="w-full rounded-DEFAULT bg-light-surface-container-low border-0 px-gutter-md py-gutter-sm min-h-[48px] font-body text-body-lg text-light-on-surface placeholder:text-light-on-surface-variant focus:bg-light-surface-container-lowest focus:ring-2 focus:ring-light-primary">
+            </div>
+            <button type="submit" class="w-full inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-sm min-h-[48px] transition-colors duration-state-change ease-state-change hover:bg-light-primary-container">
+              <span class="font-label text-label-lg">Update password</span>
+            </button>
+          </form>
+
+          <button id="back-to-signin-btn" type="button" class="font-label text-label-sm text-light-primary hover:underline self-start">
+            ← Back to sign in
+          </button>
+        </div>
+
+        <p id="auth-feedback" class="font-label text-label-sm text-light-primary hidden" role="status"></p>
+
+        <!-- Minimal-Friction Divider & Quick Options -->
+        <div id="social-section" class="flex flex-col gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <span class="flex-1 h-px bg-light-surface-container-high" aria-hidden="true"></span>
+            <span class="font-label text-label-sm text-light-on-surface-variant shrink-0">Or continue gently with</span>
+            <span class="flex-1 h-px bg-light-surface-container-high" aria-hidden="true"></span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <button type="button" data-provider="google" class="social-btn inline-flex items-center justify-center gap-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-md py-gutter-sm min-h-[44px] transition-colors duration-state-change ease-state-change hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <span class="font-label text-label-lg">Google</span>
+            </button>
+            <button type="button" data-provider="apple" class="social-btn inline-flex items-center justify-center gap-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-md py-gutter-sm min-h-[44px] transition-colors duration-state-change ease-state-change hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <span class="font-label text-label-lg">Apple</span>
+            </button>
+          </div>
+        </div>
+
+        <p class="font-body text-body-md text-light-on-surface-variant text-center text-pretty">
+          Your check-ins stay private on your Dopamine Pulse space.
+        </p>
+      </article>
+    </main>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./api.js"></script>
+  <script>
+    (function () {
+      const api = window.DopaminePulseAPI;
+      const tablistWrap = document.getElementById('auth-tablist-wrap');
+      const tabSignin = document.getElementById('tab-signin');
+      const tabSignup = document.getElementById('tab-signup');
+      const panelSignin = document.getElementById('panel-signin');
+      const panelSignup = document.getElementById('panel-signup');
+      const panelForgot = document.getElementById('panel-forgot');
+      const socialSection = document.getElementById('social-section');
+      const feedback = document.getElementById('auth-feedback');
+
+      // Redirect immediately if user already holds a valid session
+      if (api.getToken()) {
+        api.me().then(() => {
+          window.location.replace('./index.html');
+        }).catch(() => {
+          api.clearSession();
+        });
+      }
+
+      function showFeedback(message, isError = false) {
+        feedback.textContent = message;
+        feedback.classList.remove('hidden', 'text-light-primary', 'text-light-error');
+        feedback.classList.add(isError ? 'text-light-error' : 'text-light-primary');
+      }
+
+      function clearFeedback() {
+        feedback.classList.add('hidden');
+        feedback.textContent = '';
+      }
+
+      function activateTab(mode) {
+        tablistWrap.classList.remove('hidden');
+        socialSection.classList.remove('hidden');
+        panelForgot.classList.add('hidden');
+        panelForgot.classList.remove('flex');
+
+        const isSignin = mode === 'signin';
+        tabSignin.setAttribute('aria-selected', isSignin ? 'true' : 'false');
+        tabSignin.setAttribute('tabindex', isSignin ? '0' : '-1');
+        tabSignup.setAttribute('aria-selected', isSignin ? 'false' : 'true');
+        tabSignup.setAttribute('tabindex', isSignin ? '-1' : '0');
+
+        if (isSignin) {
+          tabSignin.classList.add('bg-light-surface-container-lowest', 'text-light-on-surface');
+          tabSignin.classList.remove('bg-transparent', 'text-light-on-surface-variant');
+          tabSignup.classList.remove('bg-light-surface-container-lowest', 'text-light-on-surface');
+          tabSignup.classList.add('bg-transparent', 'text-light-on-surface-variant');
+          panelSignin.classList.remove('hidden');
+          panelSignin.classList.add('flex');
+          panelSignup.classList.add('hidden');
+          panelSignup.classList.remove('flex');
+        } else {
+          tabSignup.classList.add('bg-light-surface-container-lowest', 'text-light-on-surface');
+          tabSignup.classList.remove('bg-transparent', 'text-light-on-surface-variant');
+          tabSignin.classList.remove('bg-light-surface-container-lowest', 'text-light-on-surface');
+          tabSignin.classList.add('bg-transparent', 'text-light-on-surface-variant');
+          panelSignup.classList.remove('hidden');
+          panelSignup.classList.add('flex');
+          panelSignin.classList.add('hidden');
+          panelSignin.classList.remove('flex');
+        }
+        clearFeedback();
+      }
+
+      tabSignin.addEventListener('click', () => activateTab('signin'));
+      tabSignup.addEventListener('click', () => activateTab('signup'));
+
+      document.getElementById('open-forgot-btn').addEventListener('click', () => {
+        tablistWrap.classList.add('hidden');
+        socialSection.classList.add('hidden');
+        panelSignin.classList.add('hidden');
+        panelSignup.classList.add('hidden');
+        panelForgot.classList.remove('hidden');
+        panelForgot.classList.add('flex');
+        clearFeedback();
+      });
+
+      document.getElementById('back-to-signin-btn').addEventListener('click', () => {
+        activateTab('signin');
+      });
+
+      document.querySelectorAll('.pw-toggle').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(btn.getAttribute('data-toggle-password'));
+          const icon = btn.querySelector('.material-symbols-outlined');
+          const show = target.type === 'password';
+          target.type = show ? 'text' : 'password';
+          icon.textContent = show ? 'visibility_off' : 'visibility';
+          btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        });
+      });
+
+      document.getElementById('signin-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearFeedback();
+        const email = document.getElementById('signin-email').value.trim();
+        const password = document.getElementById('signin-password').value;
+        const btn = document.getElementById('signin-submit-btn');
+
+        btn.disabled = true;
+        try {
+          await api.login(email, password);
+          showFeedback('Welcome back — opening your Dopamine Pulse space.');
+          window.location.replace('./index.html');
+        } catch (err) {
+          showFeedback(err.message, true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('signup-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearFeedback();
+        const firstName = document.getElementById('signup-name').value.trim();
+        const email = document.getElementById('signup-email').value.trim();
+        const password = document.getElementById('signup-password').value;
+        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+        const btn = document.getElementById('signup-submit-btn');
+
+        btn.disabled = true;
+        try {
+          await api.register({ firstName, email, password, timezone });
+          showFeedback('Account ready — taking you to your first check-in.');
+          window.location.replace('./index.html');
+        } catch (err) {
+          showFeedback(err.message, true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('forgot-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearFeedback();
+        const email = document.getElementById('forgot-email').value.trim();
+        try {
+          const data = await api.forgotPassword(email);
+          const resetForm = document.getElementById('reset-form');
+          resetForm.classList.remove('hidden');
+          resetForm.classList.add('flex');
+          if (data.devResetToken) {
+            document.getElementById('reset-token').value = data.devResetToken;
+            showFeedback('Development reset token generated below — enter your new password.');
+          } else {
+            showFeedback(data.message);
+          }
+        } catch (err) {
+          showFeedback(err.message, true);
+        }
+      });
+
+      document.getElementById('reset-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearFeedback();
+        const token = document.getElementById('reset-token').value.trim();
+        const newPassword = document.getElementById('reset-new-password').value;
+        try {
+          const data = await api.resetPassword(token, newPassword);
+          activateTab('signin');
+          showFeedback(data.message);
+        } catch (err) {
+          showFeedback(err.message, true);
+        }
+      });
+
+      document.querySelectorAll('.social-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const provider = btn.getAttribute('data-provider');
+          try {
+            const resp = await fetch(`${api.getBaseUrl()}/api/auth/oauth/${provider}`, {
+              redirect: 'manual',
+            });
+            if (resp.type === 'opaqueredirect' || (resp.status >= 300 && resp.status < 400)) {
+              window.location.href = `${api.getBaseUrl()}/api/auth/oauth/${provider}`;
+              return;
+            }
+            const body = await resp.json().catch(() => null);
+            const msg =
+              (body && body.error && body.error.message) ||
+              `${btn.textContent.trim()} sign-in is not configured yet. Please use email and password.`;
+            showFeedback(msg, true);
+          } catch {
+            showFeedback(`Could not reach ${api.getBaseUrl()} to start ${btn.textContent.trim()} sign-in.`, true);
+          }
+        });
+      });
+    })();
+  </script>
+</body></html>
