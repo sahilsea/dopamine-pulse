@@ -152,7 +152,7 @@ globalThis.tailwind.config = {
                 Hourly dopamine levels
               </h1>
               <p id="graph-subtitle" class="font-body text-body-md text-light-on-surface-variant max-w-prose text-pretty">
-                Hour-by-hour dopamine curve from 7:00 am to 9:00 pm.
+                30-minute dopamine curve from 7:00 am to 9:00 pm.
               </p>
             </div>
 
@@ -186,8 +186,8 @@ globalThis.tailwind.config = {
           <!-- Prominent Single-Day Hour-by-Hour Dopamine SVG Graph -->
           <div class="relative rounded-md bg-light-surface-container-low p-gutter-sm md:p-gutter-lg flex flex-col gap-gutter-sm">
             <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
-              <span class="font-label text-label-sm text-light-on-surface-variant shrink-0">Y-axis: Dopamine level (0–100%) · X-axis: Hour of day</span>
-              <span id="chart-hover-detail" class="font-mono text-mono-md text-light-primary tabular-nums">Hover or tap any hour to inspect or select</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant shrink-0">Y-axis: Dopamine level (0–100%) · X-axis: Time of day (30-min intervals)</span>
+              <span id="chart-hover-detail" class="font-mono text-mono-md text-light-primary tabular-nums">Hover or tap any slot to inspect or select</span>
             </div>
 
             <div class="w-full overflow-hidden">
@@ -221,11 +221,11 @@ globalThis.tailwind.config = {
               <div class="flex items-center gap-gutter-sm">
                 <span class="material-symbols-outlined text-title-lg text-light-secondary" aria-hidden="true">wb_twilight</span>
                 <div class="flex flex-wrap items-center gap-gutter-xs">
-                  <button id="prev-hour-btn" type="button" aria-label="Previous hour" class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-surface-container-lowest/70 text-light-on-secondary-container hover:bg-light-surface-container-lowest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary">
+                  <button id="prev-hour-btn" type="button" aria-label="Previous 30-minute slot" class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-surface-container-lowest/70 text-light-on-secondary-container hover:bg-light-surface-container-lowest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary">
                     <span class="material-symbols-outlined text-body-md" aria-hidden="true">chevron_left</span>
                   </button>
-                  <span class="font-mono text-mono-md tabular-nums text-light-on-secondary-container" id="active-hour-badge">2:00 pm</span>
-                  <button id="next-hour-btn" type="button" aria-label="Next hour" class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-surface-container-lowest/70 text-light-on-secondary-container hover:bg-light-surface-container-lowest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary">
+                  <select id="active-slot-select" aria-label="Select check-in time slot" class="font-mono text-mono-md tabular-nums text-light-on-secondary-container bg-light-surface-container-lowest/85 border-0 rounded-full pl-gutter-sm pr-7 py-1 min-h-[30px] cursor-pointer focus:ring-2 focus:ring-light-secondary"></select>
+                  <button id="next-hour-btn" type="button" aria-label="Next 30-minute slot" class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-surface-container-lowest/70 text-light-on-secondary-container hover:bg-light-surface-container-lowest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary">
                     <span class="material-symbols-outlined text-body-md" aria-hidden="true">chevron_right</span>
                   </button>
                   <span class="font-body text-body-md text-light-on-secondary-container">check-in — Log your dopamine drive.</span>
@@ -236,7 +236,7 @@ globalThis.tailwind.config = {
                   <span class="font-label text-label-sm">Snooze 30 min</span>
                 </button>
                 <button id="skip-hour-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-transparent text-light-on-surface-variant px-gutter-md py-gutter-xs min-h-[36px] transition-colors duration-state-change ease-state-change hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-                  <span class="font-label text-label-sm">Skip this hour</span>
+                  <span class="font-label text-label-sm">Skip slot</span>
                 </button>
               </div>
             </div>
@@ -366,8 +366,8 @@ globalThis.tailwind.config = {
           <article class="rounded-md bg-light-surface-container-lowest p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-md h-full">
             <header class="flex flex-wrap items-center justify-between gap-gutter-md">
               <div>
-                <h2 id="hourly-log-heading" class="font-headline text-headline-md text-light-on-surface">Today&#39;s hourly log</h2>
-                <p class="font-body text-body-md text-light-on-surface-variant">Tap an hour to edit its dopamine reading</p>
+                <h2 id="hourly-log-heading" class="font-headline text-headline-md text-light-on-surface">Today&#39;s check-in log</h2>
+                <p class="font-body text-body-md text-light-on-surface-variant">Tap a time slot to edit its dopamine reading</p>
               </div>
             </header>
 
@@ -489,9 +489,20 @@ globalThis.tailwind.config = {
       let currentDate = api.getLocalDateStr();
       let dayData = null;
       let reminderState = null;
-      let selectedHour24 = Math.min(21, Math.max(7, new Date().getHours()));
+      let selectedSlotKey = getInitialSlotKey();
       let selectedLevel = 55;
       let activeUser = api.getCachedUser();
+
+      function formatSlotKeyLocal(h, m = 0) {
+        return `${String(h).padStart(2, '0')}:${Number(m) === 30 ? '30' : '00'}`;
+      }
+
+      function getInitialSlotKey() {
+        const now = new Date();
+        const totalMin = now.getHours() * 60 + (now.getMinutes() >= 30 ? 30 : 0);
+        const clamped = Math.min(21 * 60, Math.max(7 * 60, totalMin));
+        return formatSlotKeyLocal(Math.floor(clamped / 60), clamped % 60);
+      }
 
       const headerDateSubtitle = document.getElementById('header-date-subtitle');
       const graphSubtitle = document.getElementById('graph-subtitle');
@@ -539,7 +550,7 @@ globalThis.tailwind.config = {
       const saveFeedback = document.getElementById('save-feedback');
       const timelineList = document.getElementById('hourly-timeline-list');
       const hourlyLogHeading = document.getElementById('hourly-log-heading');
-      const activeHourBadge = document.getElementById('active-hour-badge');
+      const activeSlotSelect = document.getElementById('active-slot-select');
       const prevHourBtn = document.getElementById('prev-hour-btn');
       const nextHourBtn = document.getElementById('next-hour-btn');
 
@@ -574,11 +585,17 @@ globalThis.tailwind.config = {
         return 'bg-mood-radiant';
       }
 
-      function formatHour12(h) {
-        if (h === 0) return '12:00 am';
-        if (h < 12) return `${h}:00 am`;
-        if (h === 12) return '12:00 pm';
-        return `${h - 12}:00 pm`;
+      function formatHour12(h, m = 0) {
+        const minStr = Number(m) === 30 ? '30' : '00';
+        if (h === 0) return `12:${minStr} am`;
+        if (h < 12) return `${h}:${minStr} am`;
+        if (h === 12) return `12:${minStr} pm`;
+        return `${h - 12}:${minStr} pm`;
+      }
+
+      function formatSlotKeyDisplay(slotKey) {
+        const [hStr, mStr] = String(slotKey || '12:00').split(':');
+        return formatHour12(Number(hStr), Number(mStr));
       }
 
       function formatDateHeading(dateStr) {
@@ -687,10 +704,29 @@ globalThis.tailwind.config = {
         });
       }
 
-      function selectHourSlot(hour24) {
-        selectedHour24 = hour24;
-        const slot = dayData && dayData.slots.find((s) => s.hour24 === hour24);
-        activeHourBadge.textContent = slot ? slot.hour : formatHour12(hour24);
+      function renderSlotSelectOptions() {
+        if (!dayData || !Array.isArray(dayData.slots)) return;
+        activeSlotSelect.innerHTML = '';
+        dayData.slots.forEach((slot) => {
+          const opt = document.createElement('option');
+          opt.value = slot.slotKey;
+          if (slot.status === 'logged' && slot.level !== null) {
+            opt.textContent = `${slot.hour} · ${slot.level}%`;
+          } else if (slot.status === 'skipped') {
+            opt.textContent = `${slot.hour} (skipped)`;
+          } else {
+            opt.textContent = slot.hour;
+          }
+          activeSlotSelect.appendChild(opt);
+        });
+        activeSlotSelect.value = selectedSlotKey;
+      }
+
+      function selectSlot(slotKey) {
+        selectedSlotKey = slotKey;
+        const slot = dayData && dayData.slots.find((s) => s.slotKey === slotKey);
+        renderSlotSelectOptions();
+        const label = slot ? slot.hour : formatSlotKeyDisplay(slotKey);
 
         if (slot && slot.status === 'logged' && slot.level !== null) {
           setDopamineLevel(slot.level);
@@ -709,7 +745,7 @@ globalThis.tailwind.config = {
           setTriggers([]);
           logNoteInput.value = '';
           clearHourBtn.classList.add('hidden');
-          setFeedback(`Ready to log ${formatHour12(hour24)} on ${dayLabel.textContent}.`);
+          setFeedback(`Ready to log ${label} on ${dayLabel.textContent}.`);
         }
 
         renderTimeline();
@@ -723,7 +759,7 @@ globalThis.tailwind.config = {
 
         if (!isOn) {
           reminderBellIcon.textContent = 'notifications_paused';
-          reminderStatusText.textContent = 'Hourly prompts paused';
+          reminderStatusText.textContent = 'Prompts paused';
           return;
         }
 
@@ -736,9 +772,10 @@ globalThis.tailwind.config = {
           return;
         }
 
-        const nowH = new Date().getHours();
-        const nextH = Math.min(Math.max(nowH + 1, reminderState.startHour), reminderState.endHour);
-        reminderStatusText.textContent = `Hourly prompts on · Next ${formatHour12(nextH)}`;
+        const now = new Date();
+        const nextTotalMin = now.getMinutes() < 30 ? now.getHours() * 60 + 30 : (now.getHours() + 1) * 60;
+        const clampedMin = Math.min(Math.max(nextTotalMin, reminderState.startHour * 60), reminderState.endHour * 60);
+        reminderStatusText.textContent = `Prompts on · Next ${formatHour12(Math.floor(clampedMin / 60), clampedMin % 60)}`;
       }
 
       function renderHeaderAndMetrics() {
@@ -747,9 +784,9 @@ globalThis.tailwind.config = {
         const prefix = activeUser && activeUser.firstName ? `${activeUser.firstName}'s rhythm` : 'Hourly Rhythm';
 
         headerDateSubtitle.textContent = `${prefix} · ${weekdayFull}`;
-        graphSubtitle.textContent = `Hour-by-hour dopamine curve for ${weekdayFull} from 7:00 am to 9:00 pm.`;
+        graphSubtitle.textContent = `30-minute dopamine curve for ${weekdayFull} from 7:00 am to 9:00 pm.`;
         dayLabel.textContent = shortLabel;
-        hourlyLogHeading.textContent = currentDate === todayStr ? "Today's hourly log" : `${shortLabel} hourly log`;
+        hourlyLogHeading.textContent = currentDate === todayStr ? "Today's check-in log" : `${shortLabel} check-in log`;
 
         const metrics = dayData.metrics;
         document.getElementById('metric-current').textContent = metrics.current
@@ -778,7 +815,7 @@ globalThis.tailwind.config = {
         }
 
         visibleEntries.forEach((entry) => {
-          const isSelected = entry.hour24 === selectedHour24;
+          const isSelected = entry.slotKey === selectedSlotKey;
           const row = document.createElement('div');
           row.setAttribute('role', 'button');
           row.setAttribute('tabindex', '0');
@@ -801,7 +838,7 @@ globalThis.tailwind.config = {
           const title = document.createElement('span');
           title.className = 'font-title text-title-md text-light-on-surface tabular-nums';
           title.textContent =
-            entry.status === 'skipped' ? 'Skipped hour' : `${entry.level}% · ${entry.bandLabel}`;
+            entry.status === 'skipped' ? 'Skipped slot' : `${entry.level}% · ${entry.bandLabel}`;
 
           const sub = document.createElement('span');
           sub.className = 'font-body text-body-md text-light-on-surface-variant truncate';
@@ -832,7 +869,7 @@ globalThis.tailwind.config = {
           row.appendChild(left);
           row.appendChild(time);
 
-          const handleSelect = () => selectHourSlot(entry.hour24);
+          const handleSelect = () => selectSlot(entry.slotKey);
           row.addEventListener('click', handleSelect);
           row.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') {
@@ -895,8 +932,10 @@ globalThis.tailwind.config = {
 
         slots.forEach((slot, idx) => {
           const x = slots.length > 1 ? padL + (idx / (slots.length - 1)) * plotW : padL + plotW / 2;
+          const isWholeHour = Number(slot.minute ?? 0) === 0;
+          const showMobileHourLabel = isWholeHour && slot.hour24 % 2 === 1;
 
-          if (!isMobile || idx % 2 === 0) {
+          if (isWholeHour && (!isMobile || showMobileHourLabel)) {
             const xLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
             xLabel.setAttribute('x', x);
             xLabel.setAttribute('y', H - (isMobile ? 8 : 12));
@@ -906,11 +945,11 @@ globalThis.tailwind.config = {
             xLabel.setAttribute('font-family', 'Source Code Pro, monospace');
             xLabel.style.cursor = 'pointer';
             xLabel.textContent = slot.short;
-            xLabel.addEventListener('click', () => selectHourSlot(slot.hour24));
+            xLabel.addEventListener('click', () => selectSlot(slot.slotKey));
             chartXLabels.appendChild(xLabel);
           }
 
-          if (!isMobile) {
+          if (!isMobile && isWholeHour) {
             const vLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
             vLine.setAttribute('x1', x);
             vLine.setAttribute('x2', x);
@@ -925,24 +964,28 @@ globalThis.tailwind.config = {
             const y = padT + ((100 - slot.level) / 100) * plotH;
             loggedCoords.push({ x, y, ...slot });
           } else {
-            // Subtle clickable slot marker for unlogged or skipped hours
-            const isSelected = slot.hour24 === selectedHour24;
-            const ghost = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-            ghost.setAttribute('cx', x);
-            ghost.setAttribute('cy', baselineY);
-            ghost.setAttribute('r', isSelected ? (isMobile ? '5.5' : '6.5') : (isMobile ? '3' : '3.5'));
-            ghost.setAttribute('fill', isSelected ? '#FFDBCE' : '#FBF9F4');
-            ghost.setAttribute('stroke', isSelected ? '#8E4D33' : '#C1C8C3');
-            ghost.setAttribute('stroke-width', isSelected ? '2.5' : '1.5');
-            ghost.style.cursor = 'pointer';
-            ghost.addEventListener('mouseenter', () => {
-              chartHoverDetail.textContent =
-                slot.status === 'skipped'
-                  ? `${slot.hour} · Skipped (click to log)`
-                  : `${slot.hour} · Not logged yet (click to select)`;
-            });
-            ghost.addEventListener('click', () => selectHourSlot(slot.hour24));
-            chartPoints.appendChild(ghost);
+            const isSelected = slot.slotKey === selectedSlotKey;
+            if (isWholeHour || !isMobile || isSelected) {
+              const ghost = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+              ghost.setAttribute('cx', x);
+              ghost.setAttribute('cy', baselineY);
+              ghost.setAttribute(
+                'r',
+                isSelected ? (isMobile ? '5.5' : '6.5') : isWholeHour ? (isMobile ? '3' : '3.5') : '2'
+              );
+              ghost.setAttribute('fill', isSelected ? '#FFDBCE' : '#FBF9F4');
+              ghost.setAttribute('stroke', isSelected ? '#8E4D33' : isWholeHour ? '#C1C8C3' : '#DDE4DF');
+              ghost.setAttribute('stroke-width', isSelected ? '2.5' : '1.5');
+              ghost.style.cursor = 'pointer';
+              ghost.addEventListener('mouseenter', () => {
+                chartHoverDetail.textContent =
+                  slot.status === 'skipped'
+                    ? `${slot.hour} · Skipped (click to log)`
+                    : `${slot.hour} · Not logged yet (click to select)`;
+              });
+              ghost.addEventListener('click', () => selectSlot(slot.slotKey));
+              chartPoints.appendChild(ghost);
+            }
           }
         });
 
@@ -962,7 +1005,7 @@ globalThis.tailwind.config = {
           );
 
           loggedCoords.forEach((pt) => {
-            const isCurrent = pt.hour24 === selectedHour24;
+            const isCurrent = pt.slotKey === selectedSlotKey;
             const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
             circle.setAttribute('cx', pt.x);
             circle.setAttribute('cy', pt.y);
@@ -981,7 +1024,7 @@ globalThis.tailwind.config = {
             circle.addEventListener('mouseenter', inspectPoint);
             circle.addEventListener('focus', inspectPoint);
             circle.addEventListener('click', () => {
-              selectHourSlot(pt.hour24);
+              selectSlot(pt.slotKey);
               inspectPoint();
             });
             chartPoints.appendChild(circle);
@@ -1002,7 +1045,7 @@ globalThis.tailwind.config = {
         if (data.reminders) reminderState = data.reminders;
         renderHeaderAndMetrics();
         renderReminders();
-        selectHourSlot(selectedHour24);
+        selectSlot(selectedSlotKey);
       }
 
       function renderInsightStats(stats) {
@@ -1160,18 +1203,22 @@ globalThis.tailwind.config = {
         loadDay(api.shiftDateStr(currentDate, 1)).catch((err) => setFeedback(err.message, true));
       });
 
+      activeSlotSelect.addEventListener('change', (e) => {
+        selectSlot(e.target.value);
+      });
+
       prevHourBtn.addEventListener('click', () => {
-        if (!dayData) return;
-        const minH = dayData.startHour ?? 7;
-        const nextH = Math.max(minH, selectedHour24 - 1);
-        selectHourSlot(nextH);
+        if (!dayData || !dayData.slots.length) return;
+        const idx = dayData.slots.findIndex((s) => s.slotKey === selectedSlotKey);
+        const nextIdx = Math.max(0, (idx >= 0 ? idx : 0) - 1);
+        selectSlot(dayData.slots[nextIdx].slotKey);
       });
 
       nextHourBtn.addEventListener('click', () => {
-        if (!dayData) return;
-        const maxH = dayData.endHour ?? 21;
-        const nextH = Math.min(maxH, selectedHour24 + 1);
-        selectHourSlot(nextH);
+        if (!dayData || !dayData.slots.length) return;
+        const idx = dayData.slots.findIndex((s) => s.slotKey === selectedSlotKey);
+        const nextIdx = Math.min(dayData.slots.length - 1, (idx >= 0 ? idx : 0) + 1);
+        selectSlot(dayData.slots[nextIdx].slotKey);
       });
 
       saveBtn.addEventListener('click', async () => {
@@ -1180,7 +1227,7 @@ globalThis.tailwind.config = {
 
         saveBtn.disabled = true;
         try {
-          const updatedDay = await api.saveHourLog(currentDate, selectedHour24, {
+          const updatedDay = await api.saveHourLog(currentDate, selectedSlotKey, {
             level: selectedLevel,
             triggers: chosen,
             note: noteText,
@@ -1191,8 +1238,8 @@ globalThis.tailwind.config = {
             updatedDay.customTriggers.forEach((t) => registerCustomTrigger(t));
           }
           renderHeaderAndMetrics();
-          selectHourSlot(selectedHour24);
-          setFeedback(`Saved ${formatHour12(selectedHour24)} dopamine reading (${selectedLevel}% · ${getBandLabel(selectedLevel)}).`);
+          selectSlot(selectedSlotKey);
+          setFeedback(`Saved ${formatSlotKeyDisplay(selectedSlotKey)} dopamine reading (${selectedLevel}% · ${getBandLabel(selectedLevel)}).`);
           loadInsights();
         } catch (err) {
           setFeedback(err.message, true);
@@ -1226,11 +1273,11 @@ globalThis.tailwind.config = {
 
       clearHourBtn.addEventListener('click', async () => {
         try {
-          const updatedDay = await api.deleteHourLog(currentDate, selectedHour24);
+          const updatedDay = await api.deleteHourLog(currentDate, selectedSlotKey);
           dayData = updatedDay;
           renderHeaderAndMetrics();
-          selectHourSlot(selectedHour24);
-          setFeedback(`Cleared ${formatHour12(selectedHour24)} entry.`);
+          selectSlot(selectedSlotKey);
+          setFeedback(`Cleared ${formatSlotKeyDisplay(selectedSlotKey)} entry.`);
           loadInsights();
         } catch (err) {
           setFeedback(err.message, true);
@@ -1264,13 +1311,13 @@ globalThis.tailwind.config = {
 
       skipBtn.addEventListener('click', async () => {
         try {
-          const res = await api.skipHour(currentDate, selectedHour24);
+          const res = await api.skipHour(currentDate, selectedSlotKey);
           dayData = res;
           if (res.reminders) reminderState = res.reminders;
           renderHeaderAndMetrics();
           renderReminders();
-          selectHourSlot(selectedHour24);
-          setFeedback(`Skipped ${formatHour12(selectedHour24)}.`);
+          selectSlot(selectedSlotKey);
+          setFeedback(`Skipped ${formatSlotKeyDisplay(selectedSlotKey)}.`);
         } catch (err) {
           setFeedback(err.message, true);
         }

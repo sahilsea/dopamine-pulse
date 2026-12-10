@@ -25,50 +25,69 @@ export function getBandLabel(level) {
   return 'Peaking';
 }
 
-export function formatHour12(hour24) {
-  const h = Number(hour24);
-  if (h === 0) return '12:00 am';
-  if (h < 12) return `${h}:00 am`;
-  if (h === 12) return '12:00 pm';
-  return `${h - 12}:00 pm`;
+export function formatSlotKey(hour24, minute = 0) {
+  const h = String(Number(hour24)).padStart(2, '0');
+  const m = Number(minute) === 30 ? '30' : '00';
+  return `${h}:${m}`;
 }
 
-export function formatHourShort(hour24) {
+export function formatHour12(hour24, minute = 0) {
   const h = Number(hour24);
-  if (h === 0) return '12a';
-  if (h < 12) return `${h}a`;
-  if (h === 12) return '12p';
-  return `${h - 12}p`;
+  const m = Number(minute) === 30 ? '30' : '00';
+  if (h === 0) return `12:${m} am`;
+  if (h < 12) return `${h}:${m} am`;
+  if (h === 12) return `12:${m} pm`;
+  return `${h - 12}:${m} pm`;
+}
+
+export function formatHourShort(hour24, minute = 0) {
+  const h = Number(hour24);
+  const suffix = Number(minute) === 30 ? ':30' : '';
+  if (h === 0) return `12${suffix}a`;
+  if (h < 12) return `${h}${suffix}a`;
+  if (h === 12) return `12${suffix}p`;
+  return `${h - 12}${suffix}p`;
 }
 
 /**
- * Parses hour inputs like 14, "14", "2:00 pm", "2p", or "14:00" into 0..23 integer.
+ * Parses time inputs like 14, "14", "07:30", "7:30 am", "2:30 pm", "2p", or "14:00"
+ * into { hour24: 0..23, minute: 0 | 30 }.
  */
-export function parseHourInput(input) {
+export function parseTimeInput(input) {
   if (typeof input === 'number' && Number.isInteger(input) && input >= 0 && input <= 23) {
-    return input;
+    return { hour24: input, minute: 0 };
   }
   const str = String(input ?? '').trim().toLowerCase();
   if (/^\d{1,2}$/.test(str)) {
     const val = Number(str);
-    return val >= 0 && val <= 23 ? val : null;
+    return val >= 0 && val <= 23 ? { hour24: val, minute: 0 } : null;
   }
-  const colon24 = str.match(/^(\d{1,2}):00$/);
+
+  const colon24 = str.match(/^(\d{1,2}):(00|30)$/);
   if (colon24) {
-    const val = Number(colon24[1]);
-    return val >= 0 && val <= 23 ? val : null;
+    const h = Number(colon24[1]);
+    const m = Number(colon24[2]);
+    return h >= 0 && h <= 23 ? { hour24: h, minute: m } : null;
   }
-  const ampm = str.match(/^(\d{1,2})(?::00)?\s*(am|pm|a|p)$/);
+
+  const ampm = str.match(/^(\d{1,2})(?::(00|30))?\s*(am|pm|a|p)$/);
   if (ampm) {
-    let h = Number(ampm[1]);
-    const period = ampm[2];
-    if (h < 1 || h > 12) return null;
+    const h12 = Number(ampm[1]);
+    const m = ampm[2] ? Number(ampm[2]) : 0;
+    const period = ampm[3];
+    if (h12 < 1 || h12 > 12) return null;
     if (period.startsWith('a')) {
-      return h === 12 ? 0 : h;
+      return { hour24: h12 === 12 ? 0 : h12, minute: m };
     }
-    return h === 12 ? 12 : h + 12;
+    return { hour24: h12 === 12 ? 12 : h12 + 12, minute: m };
   }
+
   return null;
+}
+
+export function parseHourInput(input) {
+  const parsed = parseTimeInput(input);
+  return parsed ? parsed.hour24 : null;
 }
 
 /**
@@ -138,30 +157,37 @@ export function computeTopSustainer(loggedEntries) {
 }
 
 /**
- * Builds the normalized day view payload expected by the Dopamine Pulse frontend.
+ * Builds the normalized day view payload with 30-minute intervals for Dopamine Pulse.
  */
 export function buildDayPayload(dateStr, dbRows, startHour = DEFAULT_START_HOUR, endHour = DEFAULT_END_HOUR) {
-  const byHour = new Map();
+  const byTotalMinutes = new Map();
   for (const row of dbRows) {
-    byHour.set(row.hour24, row);
+    const minute = Number(row.minute ?? 0) === 30 ? 30 : 0;
+    byTotalMinutes.set(row.hour24 * 60 + minute, { ...row, minute });
   }
 
-  const hoursSet = new Set();
-  for (let h = startHour; h <= endHour; h += 1) {
-    hoursSet.add(h);
+  const slotMinutesSet = new Set();
+  for (let m = startHour * 60; m <= endHour * 60; m += 30) {
+    slotMinutesSet.add(m);
   }
-  for (const row of dbRows) {
-    hoursSet.add(row.hour24);
+  for (const totalMin of byTotalMinutes.keys()) {
+    slotMinutesSet.add(totalMin);
   }
 
-  const sortedHours = [...hoursSet].sort((a, b) => a - b);
-  const slots = sortedHours.map((h) => {
-    const row = byHour.get(h);
+  const sortedMinutes = [...slotMinutesSet].sort((a, b) => a - b);
+  const slots = sortedMinutes.map((totalMin) => {
+    const h = Math.floor(totalMin / 60);
+    const min = totalMin % 60;
+    const slotKey = formatSlotKey(h, min);
+    const row = byTotalMinutes.get(totalMin);
+
     if (!row) {
       return {
+        slotKey,
         hour24: h,
-        short: formatHourShort(h),
-        hour: formatHour12(h),
+        minute: min,
+        short: formatHourShort(h, min),
+        hour: formatHour12(h, min),
         level: null,
         bandLabel: null,
         status: 'pending',
@@ -173,9 +199,11 @@ export function buildDayPayload(dateStr, dbRows, startHour = DEFAULT_START_HOUR,
 
     const level = row.status === 'skipped' ? null : row.level;
     return {
+      slotKey,
       hour24: h,
-      short: formatHourShort(h),
-      hour: formatHour12(h),
+      minute: min,
+      short: formatHourShort(h, min),
+      hour: formatHour12(h, min),
       level,
       bandLabel: level !== null ? row.bandLabel || getBandLabel(level) : null,
       status: row.status,
@@ -202,10 +230,24 @@ export function buildDayPayload(dateStr, dbRows, startHour = DEFAULT_START_HOUR,
     slots,
     metrics: {
       current: latest
-        ? { hour24: latest.hour24, hour: latest.hour, level: latest.level, bandLabel: latest.bandLabel }
+        ? {
+            slotKey: latest.slotKey,
+            hour24: latest.hour24,
+            minute: latest.minute,
+            hour: latest.hour,
+            level: latest.level,
+            bandLabel: latest.bandLabel,
+          }
         : null,
       peak: peak
-        ? { hour24: peak.hour24, hour: peak.hour, level: peak.level, bandLabel: peak.bandLabel }
+        ? {
+            slotKey: peak.slotKey,
+            hour24: peak.hour24,
+            minute: peak.minute,
+            hour: peak.hour,
+            level: peak.level,
+            bandLabel: peak.bandLabel,
+          }
         : null,
       averageLevel,
       loggedCount: logged.length,

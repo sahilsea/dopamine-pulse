@@ -58,6 +58,7 @@ function mapLog(row) {
     userId: row.user_id,
     logDate: row.log_date,
     hour24: Number(row.hour_24),
+    minute: Number(row.minute ?? 0),
     level: row.level === null || row.level === undefined ? null : Number(row.level),
     status: row.status,
     bandLabel: row.band_label || null,
@@ -211,6 +212,7 @@ export async function createDatabase(options = {}) {
         user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         log_date TEXT NOT NULL,
         hour_24 INTEGER NOT NULL CHECK (hour_24 >= 0 AND hour_24 <= 23),
+        minute INTEGER NOT NULL DEFAULT 0 CHECK (minute IN (0, 30)),
         level INTEGER CHECK (level IS NULL OR (level >= 0 AND level <= 100)),
         status TEXT NOT NULL DEFAULT 'logged' CHECK (status IN ('logged', 'skipped')),
         band_label TEXT,
@@ -218,11 +220,43 @@ export async function createDatabase(options = {}) {
         note TEXT,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
-        UNIQUE (user_id, log_date, hour_24)
+        UNIQUE (user_id, log_date, hour_24, minute)
       );
+    `);
 
-      CREATE INDEX IF NOT EXISTS idx_dopamine_logs_user_date
-        ON dopamine_logs (user_id, log_date, hour_24);
+    // Upgrade legacy SQLite dopamine_logs tables missing the `minute` column
+    const cols = sqlite.prepare('PRAGMA table_info(dopamine_logs)').all();
+    const hasMinute = cols.some((c) => c.name === 'minute');
+    if (!hasMinute) {
+      sqlite.exec(`
+        BEGIN;
+        ALTER TABLE dopamine_logs RENAME TO dopamine_logs_legacy;
+        CREATE TABLE dopamine_logs (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          log_date TEXT NOT NULL,
+          hour_24 INTEGER NOT NULL CHECK (hour_24 >= 0 AND hour_24 <= 23),
+          minute INTEGER NOT NULL DEFAULT 0 CHECK (minute IN (0, 30)),
+          level INTEGER CHECK (level IS NULL OR (level >= 0 AND level <= 100)),
+          status TEXT NOT NULL DEFAULT 'logged' CHECK (status IN ('logged', 'skipped')),
+          band_label TEXT,
+          triggers TEXT NOT NULL DEFAULT '[]',
+          note TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          UNIQUE (user_id, log_date, hour_24, minute)
+        );
+        INSERT INTO dopamine_logs (id, user_id, log_date, hour_24, minute, level, status, band_label, triggers, note, created_at, updated_at)
+        SELECT id, user_id, log_date, hour_24, 0, level, status, band_label, triggers, note, created_at, updated_at
+        FROM dopamine_logs_legacy;
+        DROP TABLE dopamine_logs_legacy;
+        COMMIT;
+      `);
+    }
+
+    sqlite.exec(`
+      CREATE INDEX IF NOT EXISTS idx_dopamine_logs_user_date_slot
+        ON dopamine_logs (user_id, log_date, hour_24, minute);
 
       CREATE TABLE IF NOT EXISTS reminder_settings (
         user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -353,7 +387,7 @@ export async function createDatabase(options = {}) {
   const logs = {
     async getByDate(userId, logDate) {
       const rows = await queryAll(
-        `SELECT * FROM dopamine_logs WHERE user_id = ? AND log_date = ? ORDER BY hour_24 ASC`,
+        `SELECT * FROM dopamine_logs WHERE user_id = ? AND log_date = ? ORDER BY hour_24 ASC, minute ASC`,
         [userId, logDate]
       );
       return rows.map(mapLog);
@@ -363,24 +397,25 @@ export async function createDatabase(options = {}) {
       const rows = await queryAll(
         `SELECT * FROM dopamine_logs
          WHERE user_id = ? AND log_date >= ? AND log_date <= ?
-         ORDER BY log_date DESC, hour_24 ASC`,
+         ORDER BY log_date DESC, hour_24 ASC, minute ASC`,
         [userId, fromDate, toDate]
       );
       return rows.map(mapLog);
     },
 
-    async upsertHour({ userId, logDate, hour24, level = null, status = 'logged', triggers = [], note = null }) {
+    async upsertHour({ userId, logDate, hour24, minute = 0, level = null, status = 'logged', triggers = [], note = null }) {
       const id = crypto.randomUUID();
       const now = new Date().toISOString();
+      const normalizedMinute = Number(minute) === 30 ? 30 : 0;
       const normalizedStatus = status === 'skipped' ? 'skipped' : 'logged';
       const normalizedLevel = normalizedStatus === 'skipped' ? null : Math.round(Number(level));
       const bandLabel = normalizedLevel !== null ? getBandLabel(normalizedLevel) : null;
       const triggersJson = JSON.stringify(normalizedStatus === 'skipped' ? [] : triggers);
 
       await execute(
-        `INSERT INTO dopamine_logs (id, user_id, log_date, hour_24, level, status, band_label, triggers, note, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT (user_id, log_date, hour_24)
+        `INSERT INTO dopamine_logs (id, user_id, log_date, hour_24, minute, level, status, band_label, triggers, note, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (user_id, log_date, hour_24, minute)
          DO UPDATE SET
            level = excluded.level,
            status = excluded.status,
@@ -388,20 +423,21 @@ export async function createDatabase(options = {}) {
            triggers = excluded.triggers,
            note = excluded.note,
            updated_at = excluded.updated_at`,
-        [id, userId, logDate, hour24, normalizedLevel, normalizedStatus, bandLabel, triggersJson, note?.trim() || null, now, now]
+        [id, userId, logDate, hour24, normalizedMinute, normalizedLevel, normalizedStatus, bandLabel, triggersJson, note?.trim() || null, now, now]
       );
 
       const row = await queryOne(
-        `SELECT * FROM dopamine_logs WHERE user_id = ? AND log_date = ? AND hour_24 = ?`,
-        [userId, logDate, hour24]
+        `SELECT * FROM dopamine_logs WHERE user_id = ? AND log_date = ? AND hour_24 = ? AND minute = ?`,
+        [userId, logDate, hour24, normalizedMinute]
       );
       return mapLog(row);
     },
 
-    async deleteHour(userId, logDate, hour24) {
+    async deleteHour(userId, logDate, hour24, minute = 0) {
+      const normalizedMinute = Number(minute) === 30 ? 30 : 0;
       const res = await execute(
-        `DELETE FROM dopamine_logs WHERE user_id = ? AND log_date = ? AND hour_24 = ?`,
-        [userId, logDate, hour24]
+        `DELETE FROM dopamine_logs WHERE user_id = ? AND log_date = ? AND hour_24 = ? AND minute = ?`,
+        [userId, logDate, hour24, normalizedMinute]
       );
       return res.changes > 0;
     },

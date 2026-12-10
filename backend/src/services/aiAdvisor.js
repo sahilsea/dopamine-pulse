@@ -7,10 +7,11 @@ import { formatHour12 } from '../utils/dopamine.js';
  * the AI prompt context and direct UI display.
  */
 export function computeLogAnalytics(entries) {
+  const toTotalMin = (e) => e.hour24 * 60 + Number(e.minute ?? 0);
   const logged = entries
     .filter((e) => e.status === 'logged' && e.level !== null && e.level !== undefined)
     .slice()
-    .sort((a, b) => (a.logDate === b.logDate ? a.hour24 - b.hour24 : a.logDate.localeCompare(b.logDate)));
+    .sort((a, b) => (a.logDate === b.logDate ? toTotalMin(a) - toTotalMin(b) : a.logDate.localeCompare(b.logDate)));
 
   if (!logged.length) {
     return {
@@ -33,19 +34,24 @@ export function computeLogAnalytics(entries) {
   const peakEntry = logged.reduce((best, cur) => (cur.level > best.level ? cur : best), logged[0]);
   const lowestEntry = logged.reduce((low, cur) => (cur.level < low.level ? cur : low), logged[0]);
 
-  const byHour = new Map();
+  const bySlot = new Map();
   for (const e of logged) {
-    const cur = byHour.get(e.hour24) || { sum: 0, count: 0 };
+    const totalMin = toTotalMin(e);
+    const cur = bySlot.get(totalMin) || { sum: 0, count: 0 };
     cur.sum += e.level;
     cur.count += 1;
-    byHour.set(e.hour24, cur);
+    bySlot.set(totalMin, cur);
   }
-  const hourAvgs = [...byHour.entries()]
-    .map(([h, v]) => ({ hour24: h, hour: formatHour12(h), avg: Math.round(v.sum / v.count), count: v.count }))
+  const slotAvgs = [...bySlot.entries()]
+    .map(([totalMin, v]) => {
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      return { hour24: h, minute: m, hour: formatHour12(h, m), avg: Math.round(v.sum / v.count), count: v.count };
+    })
     .sort((a, b) => b.avg - a.avg);
 
-  const peakWindow = hourAvgs[0] || null;
-  const slumpWindow = hourAvgs.length > 1 ? hourAvgs[hourAvgs.length - 1] : null;
+  const peakWindow = slotAvgs[0] || null;
+  const slumpWindow = slotAvgs.length > 1 ? slotAvgs[slotAvgs.length - 1] : null;
 
   const trigMap = new Map();
   for (const e of logged) {
@@ -78,7 +84,7 @@ export function computeLogAnalytics(entries) {
     if (cur.level < 80) continue;
     for (let j = i + 1; j < logged.length; j += 1) {
       const next = logged[j];
-      if (next.logDate !== cur.logDate || next.hour24 - cur.hour24 > 2) break;
+      if (next.logDate !== cur.logDate || toTotalMin(next) - toTotalMin(cur) > 120) break;
       if (cur.level - next.level >= 20) {
         spikeCrashCount += 1;
         break;
@@ -90,8 +96,16 @@ export function computeLogAnalytics(entries) {
     totalEntries: logged.length,
     daysTracked: days.size,
     averageLevel: avgLevel,
-    peakEntry: { date: peakEntry.logDate, hour: formatHour12(peakEntry.hour24), level: peakEntry.level },
-    lowestEntry: { date: lowestEntry.logDate, hour: formatHour12(lowestEntry.hour24), level: lowestEntry.level },
+    peakEntry: {
+      date: peakEntry.logDate,
+      hour: formatHour12(peakEntry.hour24, peakEntry.minute ?? 0),
+      level: peakEntry.level,
+    },
+    lowestEntry: {
+      date: lowestEntry.logDate,
+      hour: formatHour12(lowestEntry.hour24, lowestEntry.minute ?? 0),
+      level: lowestEntry.level,
+    },
     peakWindow,
     slumpWindow,
     topBoosters,
@@ -104,7 +118,7 @@ export function computeLogAnalytics(entries) {
 function buildAdvisorPrompt(logged, stats, focusQuestion) {
   const recentLogs = logged.slice(-80).map((e) => ({
     date: e.logDate,
-    hour: formatHour12(e.hour24),
+    hour: formatHour12(e.hour24, e.minute ?? 0),
     level: e.level,
     band: e.bandLabel,
     triggers: e.triggers,
@@ -437,7 +451,11 @@ export function createAiAdvisor(options = {}) {
     const logged = entries
       .filter((e) => e.status === 'logged' && e.level !== null)
       .slice()
-      .sort((a, b) => (a.logDate === b.logDate ? a.hour24 - b.hour24 : a.logDate.localeCompare(b.logDate)));
+      .sort((a, b) =>
+        a.logDate === b.logDate
+          ? a.hour24 * 60 + Number(a.minute ?? 0) - (b.hour24 * 60 + Number(b.minute ?? 0))
+          : a.logDate.localeCompare(b.logDate)
+      );
 
     const stats = computeLogAnalytics(logged);
 

@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS dopamine_logs (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   log_date TEXT NOT NULL,
   hour_24 INTEGER NOT NULL CHECK (hour_24 >= 0 AND hour_24 <= 23),
+  minute INTEGER NOT NULL DEFAULT 0 CHECK (minute IN (0, 30)),
   level INTEGER CHECK (level IS NULL OR (level >= 0 AND level <= 100)),
   status TEXT NOT NULL DEFAULT 'logged' CHECK (status IN ('logged', 'skipped')),
   band_label TEXT,
@@ -37,11 +38,46 @@ CREATE TABLE IF NOT EXISTS dopamine_logs (
   note TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE (user_id, log_date, hour_24)
+  UNIQUE (user_id, log_date, hour_24, minute)
 );
 
-CREATE INDEX IF NOT EXISTS idx_dopamine_logs_user_date
-  ON dopamine_logs (user_id, log_date, hour_24);
+ALTER TABLE dopamine_logs
+  ADD COLUMN IF NOT EXISTS minute INTEGER NOT NULL DEFAULT 0 CHECK (minute IN (0, 30));
+
+DO $$
+DECLARE
+  c_name TEXT;
+  has_4col BOOLEAN;
+BEGIN
+  SELECT con.conname INTO c_name
+  FROM pg_constraint con
+  JOIN pg_class rel ON rel.oid = con.conrelid
+  WHERE rel.relname = 'dopamine_logs'
+    AND con.contype = 'u'
+    AND array_length(con.conkey, 1) = 3;
+
+  IF c_name IS NOT NULL THEN
+    EXECUTE format('ALTER TABLE dopamine_logs DROP CONSTRAINT %I', c_name);
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1
+    FROM pg_constraint con
+    JOIN pg_class rel ON rel.oid = con.conrelid
+    WHERE rel.relname = 'dopamine_logs'
+      AND con.contype = 'u'
+      AND array_length(con.conkey, 1) = 4
+  ) INTO has_4col;
+
+  IF NOT has_4col THEN
+    ALTER TABLE dopamine_logs
+      ADD CONSTRAINT dopamine_logs_user_date_hour_minute_key
+      UNIQUE (user_id, log_date, hour_24, minute);
+  END IF;
+END $$;
+
+CREATE INDEX IF NOT EXISTS idx_dopamine_logs_user_date_slot
+  ON dopamine_logs (user_id, log_date, hour_24, minute);
 
 CREATE TABLE IF NOT EXISTS reminder_settings (
   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,

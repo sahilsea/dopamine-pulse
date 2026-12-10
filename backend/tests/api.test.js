@@ -224,15 +224,16 @@ describe('Dopamine Pulse Backend API', () => {
     });
     const token2 = user2.data.token;
 
-    // Empty day returns 15 pending slots (7a..9p)
+    // Empty day returns 29 half-hour pending slots (7:00 am..9:00 pm)
     const emptyDay = await api('/api/logs?date=2026-12-09', { token: token1 });
     assert.equal(emptyDay.status, 200);
-    assert.equal(emptyDay.data.slots.length, 15);
+    assert.equal(emptyDay.data.slots.length, 29);
     assert.equal(emptyDay.data.slots[0].hour, '7:00 am');
-    assert.equal(emptyDay.data.slots[14].hour, '9:00 pm');
+    assert.equal(emptyDay.data.slots[1].hour, '7:30 am');
+    assert.equal(emptyDay.data.slots[28].hour, '9:00 pm');
     assert.equal(emptyDay.data.metrics.current, null);
 
-    // Log 8am and 1pm
+    // Log 8am, 7:30am, 10:30am, and 1pm
     const put8 = await api('/api/logs/2026-12-09/8', {
       method: 'PUT',
       token: token1,
@@ -240,7 +241,26 @@ describe('Dopamine Pulse Backend API', () => {
     });
     assert.equal(put8.status, 200);
     assert.equal(put8.data.entry.bandLabel, 'Baseline');
+    assert.equal(put8.data.entry.minute, 0);
     assert.equal(put8.data.metrics.current.level, 64);
+
+    const put730 = await api('/api/logs/2026-12-09/7:30%20am', {
+      method: 'PUT',
+      token: token1,
+      body: { level: 70, triggers: ['Sunlight'] },
+    });
+    assert.equal(put730.status, 200);
+    assert.equal(put730.data.entry.hour24, 7);
+    assert.equal(put730.data.entry.minute, 30);
+
+    const put1030 = await api('/api/logs/2026-12-09/10:30', {
+      method: 'PUT',
+      token: token1,
+      body: { level: 82, triggers: ['Music'] },
+    });
+    assert.equal(put1030.status, 200);
+    assert.equal(put1030.data.entry.hour24, 10);
+    assert.equal(put1030.data.entry.minute, 30);
 
     const put13 = await api('/api/logs/2026-12-09/13', {
       method: 'PUT',
@@ -261,11 +281,17 @@ describe('Dopamine Pulse Backend API', () => {
     });
     assert.equal(update13.status, 200);
     assert.equal(update13.data.entry.bandLabel, 'Engaged');
-    assert.equal(update13.data.metrics.loggedCount, 2);
+    assert.equal(update13.data.metrics.loggedCount, 4);
 
-    // Validation errors
+    // Validation errors (including unsupported quarter-hour)
     const badDate = await api('/api/logs?date=2026-02-31', { token: token1 });
     assert.equal(badDate.status, 400);
+    const badMinute = await api('/api/logs/2026-12-09/7:15', {
+      method: 'PUT',
+      token: token1,
+      body: { level: 60 },
+    });
+    assert.equal(badMinute.status, 400);
     const badLevel = await api('/api/logs/2026-12-09/14', {
       method: 'PUT',
       token: token1,
@@ -284,14 +310,22 @@ describe('Dopamine Pulse Backend API', () => {
     assert.equal(history.data.days.length, 1);
     assert.equal(history.data.days[0].date, '2026-12-09');
 
-    // Delete hour entry
+    // Delete 8:00 am and 7:30 am independently
     const del8 = await api('/api/logs/2026-12-09/8', {
       method: 'DELETE',
       token: token1,
     });
     assert.equal(del8.status, 200);
     assert.equal(del8.data.deleted, true);
-    assert.equal(del8.data.metrics.loggedCount, 1);
+    assert.equal(del8.data.metrics.loggedCount, 3);
+
+    const del730 = await api('/api/logs/2026-12-09/07:30', {
+      method: 'DELETE',
+      token: token1,
+    });
+    assert.equal(del730.status, 200);
+    assert.equal(del730.data.deleted, true);
+    assert.equal(del730.data.metrics.loggedCount, 2);
   });
 
   test('reminders toggle, snooze, and skip hour endpoints work cleanly', async () => {
@@ -321,10 +355,12 @@ describe('Dopamine Pulse Backend API', () => {
     const skipped = await api('/api/reminders/skip', {
       method: 'POST',
       token,
-      body: { date: '2026-12-09', hour: 15 },
+      body: { date: '2026-12-09', hour: '15:30' },
     });
     assert.equal(skipped.status, 200);
     assert.equal(skipped.data.entry.status, 'skipped');
+    assert.equal(skipped.data.entry.hour24, 15);
+    assert.equal(skipped.data.entry.minute, 30);
     assert.equal(skipped.data.entry.level, null);
     assert.equal(skipped.data.metrics.skippedCount, 1);
   });
@@ -480,6 +516,8 @@ describe('Dopamine Pulse Backend API', () => {
     assert.equal(capturedCall.url, 'https://api.groq.com/openai/v1/chat/completions');
     assert.equal(capturedCall.init.headers.Authorization, 'Bearer gsk_fake-groq-key');
 
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
     const grokRes = await reqThroughAiApp('/api/insights/analyze', {
       method: 'POST',
       token,
@@ -543,6 +581,81 @@ describe('Dopamine Pulse Backend API', () => {
     assert.equal(upstreamErrRes.status, 502);
     assert.equal(upstreamErrRes.data.error.code, 'AI_UPSTREAM_ERROR');
     assert.ok(upstreamErrRes.data.error.message.includes('API key not valid'));
+  });
+
+  test('legacy SQLite schema without minute column upgrades non-destructively', async () => {
+    const fs = await import('node:fs');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const { DatabaseSync } = await import('node:sqlite');
+
+    const tmpFile = path.join(os.tmpdir(), `dp-upgrade-${Date.now()}.sqlite`);
+    try {
+      const legacy = new DatabaseSync(tmpFile);
+      legacy.exec(`
+        CREATE TABLE users (
+          id TEXT PRIMARY KEY,
+          email TEXT NOT NULL UNIQUE,
+          first_name TEXT,
+          password_hash TEXT,
+          auth_provider TEXT NOT NULL DEFAULT 'email',
+          provider_subject TEXT,
+          timezone TEXT NOT NULL DEFAULT 'UTC',
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+        CREATE TABLE dopamine_logs (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          log_date TEXT NOT NULL,
+          hour_24 INTEGER NOT NULL,
+          level INTEGER,
+          status TEXT NOT NULL DEFAULT 'logged',
+          band_label TEXT,
+          triggers TEXT NOT NULL DEFAULT '[]',
+          note TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          UNIQUE (user_id, log_date, hour_24)
+        );
+      `);
+      const now = new Date().toISOString();
+      legacy.prepare(
+        `INSERT INTO users (id, email, created_at, updated_at) VALUES ('u1', 'legacy@example.com', ?, ?)`
+      ).run(now, now);
+      legacy.prepare(
+        `INSERT INTO dopamine_logs (id, user_id, log_date, hour_24, level, status, band_label, triggers, created_at, updated_at)
+         VALUES ('l1', 'u1', '2026-12-09', 9, 72, 'logged', 'Engaged', '["Caffeine"]', ?, ?)`
+      ).run(now, now);
+      legacy.close();
+
+      const upgradedDb = await createDatabase({ databaseUrl: '', sqlitePath: tmpFile });
+      await upgradedDb.migrate();
+
+      await upgradedDb.logs.upsertHour({
+        userId: 'u1',
+        logDate: '2026-12-09',
+        hour24: 9,
+        minute: 30,
+        level: 85,
+        triggers: ['Sunlight'],
+      });
+
+      const rows = await upgradedDb.logs.getByDate('u1', '2026-12-09');
+      assert.equal(rows.length, 2);
+      assert.equal(rows[0].hour24, 9);
+      assert.equal(rows[0].minute, 0);
+      assert.equal(rows[0].level, 72);
+      assert.equal(rows[1].hour24, 9);
+      assert.equal(rows[1].minute, 30);
+      assert.equal(rows[1].level, 85);
+
+      await upgradedDb.close();
+    } finally {
+      fs.rmSync(tmpFile, { force: true });
+      fs.rmSync(`${tmpFile}-wal`, { force: true });
+      fs.rmSync(`${tmpFile}-shm`, { force: true });
+    }
   });
 
   test('CORS allows configured frontend origin and rejects disallowed origin', async () => {

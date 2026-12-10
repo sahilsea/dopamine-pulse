@@ -4,7 +4,7 @@ import {
   buildDayPayload,
   isValidDateStr,
   normalizeTriggers,
-  parseHourInput,
+  parseTimeInput,
 } from '../utils/dopamine.js';
 
 function todayUtcDateStr() {
@@ -89,14 +89,19 @@ export function createLogsRouter(db) {
   router.put('/:date/:hour', async (req, res, next) => {
     try {
       const date = String(req.params.date || '').trim();
-      const hour24 = parseHourInput(req.params.hour);
+      const parsedTime = parseTimeInput(req.params.hour);
 
       if (!isValidDateStr(date)) {
         throw new HttpError(400, 'Invalid date parameter. Expected YYYY-MM-DD.', 'VALIDATION_ERROR');
       }
-      if (hour24 === null) {
-        throw new HttpError(400, 'Invalid hour parameter. Expected integer 0-23.', 'VALIDATION_ERROR');
+      if (!parsedTime) {
+        throw new HttpError(
+          400,
+          'Invalid time parameter. Expected hour (0-23) or half-hour slot like 07:30 or 7:30 am.',
+          'VALIDATION_ERROR'
+        );
       }
+      const { hour24, minute } = parsedTime;
 
       const status = req.body?.status === 'skipped' ? 'skipped' : 'logged';
       let level = null;
@@ -121,6 +126,7 @@ export function createLogsRouter(db) {
         userId: req.user.id,
         logDate: date,
         hour24,
+        minute,
         level,
         status,
         triggers,
@@ -143,16 +149,20 @@ export function createLogsRouter(db) {
   router.delete('/:date/:hour', async (req, res, next) => {
     try {
       const date = String(req.params.date || '').trim();
-      const hour24 = parseHourInput(req.params.hour);
+      const parsedTime = parseTimeInput(req.params.hour);
 
       if (!isValidDateStr(date)) {
         throw new HttpError(400, 'Invalid date parameter. Expected YYYY-MM-DD.', 'VALIDATION_ERROR');
       }
-      if (hour24 === null) {
-        throw new HttpError(400, 'Invalid hour parameter. Expected integer 0-23.', 'VALIDATION_ERROR');
+      if (!parsedTime) {
+        throw new HttpError(
+          400,
+          'Invalid time parameter. Expected hour (0-23) or half-hour slot like 07:30 or 7:30 am.',
+          'VALIDATION_ERROR'
+        );
       }
 
-      const deleted = await db.logs.deleteHour(req.user.id, date, hour24);
+      const deleted = await db.logs.deleteHour(req.user.id, date, parsedTime.hour24, parsedTime.minute);
       const [rows, reminders, customTriggers] = await Promise.all([
         db.logs.getByDate(req.user.id, date),
         db.reminders.get(req.user.id),
