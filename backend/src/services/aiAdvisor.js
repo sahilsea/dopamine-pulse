@@ -33,7 +33,6 @@ export function computeLogAnalytics(entries) {
   const peakEntry = logged.reduce((best, cur) => (cur.level > best.level ? cur : best), logged[0]);
   const lowestEntry = logged.reduce((low, cur) => (cur.level < low.level ? cur : low), logged[0]);
 
-  // Hour-of-day averages
   const byHour = new Map();
   for (const e of logged) {
     const cur = byHour.get(e.hour24) || { sum: 0, count: 0 };
@@ -48,7 +47,6 @@ export function computeLogAnalytics(entries) {
   const peakWindow = hourAvgs[0] || null;
   const slumpWindow = hourAvgs.length > 1 ? hourAvgs[hourAvgs.length - 1] : null;
 
-  // Trigger correlations
   const trigMap = new Map();
   for (const e of logged) {
     for (const trig of e.triggers || []) {
@@ -74,7 +72,6 @@ export function computeLogAnalytics(entries) {
     .sort((a, b) => a.avgLevel - b.avgLevel || b.count - a.count)
     .slice(0, 4);
 
-  // Detect sharp spike -> crash transitions on the same day (drop >= 20 pts within 1-2 hours after >= 80%)
   let spikeCrashCount = 0;
   for (let i = 0; i < logged.length; i += 1) {
     const cur = logged[i];
@@ -136,86 +133,182 @@ function buildAdvisorPrompt(logged, stats, focusQuestion) {
     .join('\n');
 }
 
-function extractJsonObject(rawText) {
+function extractAiResult(rawText) {
   const cleaned = String(rawText || '')
     .trim()
     .replace(/^```(?:json)?\s*/i, '')
     .replace(/\s*```$/i, '')
     .trim();
 
+  let parsed = null;
   try {
-    return JSON.parse(cleaned);
+    parsed = JSON.parse(cleaned);
   } catch {
     const start = cleaned.indexOf('{');
     const end = cleaned.lastIndexOf('}');
     if (start >= 0 && end > start) {
-      return JSON.parse(cleaned.slice(start, end + 1));
+      try {
+        parsed = JSON.parse(cleaned.slice(start, end + 1));
+      } catch {
+        parsed = null;
+      }
     }
-    throw new Error('AI response was not valid JSON.');
   }
+
+  if (parsed && typeof parsed === 'object' && parsed.summary) {
+    const summary = String(parsed.summary || '').trim();
+    const patterns = Array.isArray(parsed.patterns)
+      ? parsed.patterns.map((p) => String(p).trim()).filter(Boolean).slice(0, 6)
+      : [];
+    const actionSteps = Array.isArray(parsed.actionSteps)
+      ? parsed.actionSteps.map((s) => String(s).trim()).filter(Boolean).slice(0, 6)
+      : [];
+    const encouragement = parsed.encouragement ? String(parsed.encouragement).trim() : null;
+    return { summary, patterns, actionSteps, encouragement };
+  }
+
+  // Fallback if an AI model returns plain readable text instead of JSON
+  const lines = cleaned
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (!lines.length) {
+    throw new HttpError(502, 'AI provider returned an empty response.', 'AI_UPSTREAM_ERROR');
+  }
+  const bullets = lines
+    .filter((l) => /^([-*•]|\d+[.)])\s+/.test(l))
+    .map((l) => l.replace(/^([-*•]|\d+[.)])\s+/, '').trim());
+  const prose = lines.filter((l) => !/^([-*•]|\d+[.)])\s+/.test(l));
+
+  return {
+    summary: prose.slice(0, 2).join(' ') || lines[0],
+    patterns: bullets.slice(0, 3),
+    actionSteps: bullets.slice(3, 6),
+    encouragement: null,
+  };
 }
 
-function normalizeAiResult(parsed) {
-  const summary = String(parsed?.summary || '').trim();
-  const patterns = Array.isArray(parsed?.patterns)
-    ? parsed.patterns.map((p) => String(p).trim()).filter(Boolean).slice(0, 6)
-    : [];
-  const actionSteps = Array.isArray(parsed?.actionSteps)
-    ? parsed.actionSteps.map((s) => String(s).trim()).filter(Boolean).slice(0, 6)
-    : [];
-  const encouragement = parsed?.encouragement ? String(parsed.encouragement).trim() : null;
-
-  if (!summary) {
-    throw new Error('AI response omitted required summary.');
-  }
-  return { summary, patterns, actionSteps, encouragement };
+function formatUpstreamError(providerLabel, status, body) {
+  const raw =
+    body?.error?.message ||
+    (typeof body?.error === 'string' ? body.error : null) ||
+    body?.message ||
+    `HTTP ${status}`;
+  return `${providerLabel} error: ${raw}`;
 }
 
 export function createAiAdvisor(options = {}) {
   const fetchFn = options.fetchFn || globalThis.fetch;
 
   function getConfig() {
-    const geminiKey = options.geminiApiKey ?? env.geminiApiKey;
+    let geminiKey = options.geminiApiKey ?? env.geminiApiKey;
     const geminiModel = options.geminiModel ?? env.geminiModel;
-    const grokKey = options.grokApiKey ?? env.grokApiKey;
+    let groqKey = options.groqApiKey ?? env.groqApiKey;
+    const groqModel = options.groqModel ?? env.groqModel;
+    let grokKey = options.grokApiKey ?? env.grokApiKey;
     const grokModel = options.grokModel ?? env.grokModel;
+
+    // Auto-route common key prefixes if pasted into the wrong env var name
+    if (grokKey && grokKey.startsWith('gsk_') && !groqKey) {
+      groqKey = grokKey;
+      grokKey = '';
+    }
+    if (geminiKey && geminiKey.startsWith('gsk_') && !groqKey) {
+      groqKey = geminiKey;
+      geminiKey = '';
+    }
+    if (groqKey && groqKey.startsWith('AIza') && !geminiKey) {
+      geminiKey = groqKey;
+      groqKey = '';
+    }
 
     const availableProviders = [];
     if (geminiKey) availableProviders.push({ id: 'gemini', label: 'Google Gemini', model: geminiModel });
+    if (groqKey) availableProviders.push({ id: 'groq', label: 'Groq (Llama)', model: groqModel });
     if (grokKey) availableProviders.push({ id: 'grok', label: 'xAI Grok', model: grokModel });
 
-    return { geminiKey, geminiModel, grokKey, grokModel, availableProviders };
+    return { geminiKey, geminiModel, groqKey, groqModel, grokKey, grokModel, availableProviders };
   }
 
-  async function callGemini(promptText, apiKey, primaryModel) {
-    const candidates = [...new Set([primaryModel, 'gemini-3.6-flash', 'gemini-2.5-flash'].filter(Boolean))];
-    let lastError = null;
+  async function discoverGeminiModel(apiKey) {
+    try {
+      const res = await fetchFn('https://generativelanguage.googleapis.com/v1beta/models', {
+        method: 'GET',
+        headers: { 'x-goog-api-key': apiKey },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!res.ok) return null;
+      const body = await res.json().catch(() => ({}));
+      const models = Array.isArray(body?.models) ? body.models : [];
+      const usable = models
+        .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+        .map((m) => String(m.name || '').replace(/^models\//, ''))
+        .filter((name) => name.includes('gemini'));
 
-    for (const model of candidates) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-      const res = await fetchFn(url, {
+      return usable.find((name) => name.includes('flash')) || usable[0] || null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function requestGeminiModel(promptText, apiKey, model, useJsonMime = true) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    const payload = {
+      contents: [{ role: 'user', parts: [{ text: promptText }] }],
+      ...(useJsonMime ? { generationConfig: { responseMimeType: 'application/json' } } : {}),
+    };
+
+    let res;
+    try {
+      res = await fetchFn(url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'x-goog-api-key': apiKey,
         },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: promptText }] }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-          },
-        }),
+        body: JSON.stringify(payload),
         signal: AbortSignal.timeout(25000),
       });
+    } catch (err) {
+      throw new HttpError(
+        502,
+        `Could not reach Google Gemini API (${err?.message || 'network timeout'}).`,
+        'AI_UPSTREAM_ERROR'
+      );
+    }
 
-      const body = await res.json().catch(() => ({}));
-      if (res.status === 404 && model !== candidates[candidates.length - 1]) {
-        lastError = new Error(body?.error?.message || `Gemini model ${model} not found.`);
+    const body = await res.json().catch(() => ({}));
+    return { res, body };
+  }
+
+  async function callGemini(promptText, apiKey, primaryModel) {
+    const candidates = [
+      ...new Set([primaryModel, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest', 'gemini-3.6-flash'].filter(Boolean)),
+    ];
+    let lastMsg = 'Gemini request failed.';
+
+    for (let i = 0; i < candidates.length; i += 1) {
+      const model = candidates[i];
+      let { res, body } = await requestGeminiModel(promptText, apiKey, model, true);
+
+      // Retry without responseMimeType if this model doesn't support JSON mime config
+      if (res.status === 400 && /responseMimeType|JSON/i.test(body?.error?.message || '')) {
+        ({ res, body } = await requestGeminiModel(promptText, apiKey, model, false));
+      }
+
+      if (res.status === 404 || (res.status === 400 && /not found|not supported for generateContent/i.test(body?.error?.message || ''))) {
+        lastMsg = formatUpstreamError('Google Gemini', res.status, body);
+        if (i === candidates.length - 1) {
+          const discovered = await discoverGeminiModel(apiKey);
+          if (discovered && !candidates.includes(discovered)) {
+            candidates.push(discovered);
+          }
+        }
         continue;
       }
+
       if (!res.ok) {
-        const msg = body?.error?.message || `Gemini API failed with status ${res.status}.`;
-        throw new HttpError(502, msg, 'AI_UPSTREAM_ERROR');
+        throw new HttpError(502, formatUpstreamError('Google Gemini', res.status, body), 'AI_UPSTREAM_ERROR');
       }
 
       const text =
@@ -224,22 +317,20 @@ export function createAiAdvisor(options = {}) {
           .join('')
           .trim() || '';
       if (!text) {
-        throw new HttpError(502, 'Gemini returned an empty analysis.', 'AI_UPSTREAM_ERROR');
+        throw new HttpError(502, 'Google Gemini returned an empty analysis.', 'AI_UPSTREAM_ERROR');
       }
 
-      const parsed = normalizeAiResult(extractJsonObject(text));
+      const parsed = extractAiResult(text);
       return { provider: 'gemini', model, ...parsed };
     }
 
-    throw new HttpError(502, lastError?.message || 'Gemini request failed.', 'AI_UPSTREAM_ERROR');
+    throw new HttpError(502, lastMsg, 'AI_UPSTREAM_ERROR');
   }
 
-  async function callGrok(promptText, apiKey, primaryModel) {
-    const candidates = [...new Set([primaryModel, 'grok-4.7', 'grok-4.5'].filter(Boolean))];
-    let lastError = null;
-
-    for (const model of candidates) {
-      const res = await fetchFn('https://api.x.ai/v1/chat/completions', {
+  async function requestOpenAiCompatible({ endpoint, apiKey, model, promptText, useJsonFormat = true }) {
+    let res;
+    try {
+      res = await fetchFn(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -251,35 +342,94 @@ export function createAiAdvisor(options = {}) {
             {
               role: 'system',
               content:
-                'You are a calm dopamine & habit advisor. Always respond strictly with valid JSON matching the requested schema.',
+                'You are a calm dopamine & habit advisor. Respond strictly with valid JSON matching the requested schema.',
             },
             { role: 'user', content: promptText },
           ],
+          ...(useJsonFormat ? { response_format: { type: 'json_object' } } : {}),
           stream: false,
         }),
         signal: AbortSignal.timeout(25000),
       });
+    } catch (err) {
+      throw new HttpError(
+        502,
+        `Could not reach AI API (${err?.message || 'network timeout'}).`,
+        'AI_UPSTREAM_ERROR'
+      );
+    }
 
-      const body = await res.json().catch(() => ({}));
-      if (res.status === 404 && model !== candidates[candidates.length - 1]) {
-        lastError = new Error(body?.error?.message || `Grok model ${model} not found.`);
+    const body = await res.json().catch(() => ({}));
+    return { res, body };
+  }
+
+  async function callOpenAiCompatible({ providerId, providerLabel, endpoint, apiKey, candidates, promptText }) {
+    let lastMsg = `${providerLabel} request failed.`;
+
+    for (const model of candidates) {
+      let { res, body } = await requestOpenAiCompatible({
+        endpoint,
+        apiKey,
+        model,
+        promptText,
+        useJsonFormat: true,
+      });
+
+      if (res.status === 400 && /response_format|json_object/i.test(body?.error?.message || '')) {
+        ({ res, body } = await requestOpenAiCompatible({
+          endpoint,
+          apiKey,
+          model,
+          promptText,
+          useJsonFormat: false,
+        }));
+      }
+
+      const errCode = body?.error?.code || '';
+      const errMsg = body?.error?.message || '';
+      if (res.status === 404 || errCode === 'model_not_found' || /model.*not found|does not exist/i.test(errMsg)) {
+        lastMsg = formatUpstreamError(providerLabel, res.status, body);
         continue;
       }
+
       if (!res.ok) {
-        const msg = body?.error?.message || body?.error || `Grok API failed with status ${res.status}.`;
-        throw new HttpError(502, String(msg), 'AI_UPSTREAM_ERROR');
+        throw new HttpError(502, formatUpstreamError(providerLabel, res.status, body), 'AI_UPSTREAM_ERROR');
       }
 
       const text = body?.choices?.[0]?.message?.content?.trim() || '';
       if (!text) {
-        throw new HttpError(502, 'Grok returned an empty analysis.', 'AI_UPSTREAM_ERROR');
+        throw new HttpError(502, `${providerLabel} returned an empty analysis.`, 'AI_UPSTREAM_ERROR');
       }
 
-      const parsed = normalizeAiResult(extractJsonObject(text));
-      return { provider: 'grok', model, ...parsed };
+      const parsed = extractAiResult(text);
+      return { provider: providerId, model, ...parsed };
     }
 
-    throw new HttpError(502, lastError?.message || 'Grok request failed.', 'AI_UPSTREAM_ERROR');
+    throw new HttpError(502, lastMsg, 'AI_UPSTREAM_ERROR');
+  }
+
+  async function callGroq(promptText, apiKey, primaryModel) {
+    const candidates = [...new Set([primaryModel, 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'].filter(Boolean))];
+    return callOpenAiCompatible({
+      providerId: 'groq',
+      providerLabel: 'Groq',
+      endpoint: 'https://api.groq.com/openai/v1/chat/completions',
+      apiKey,
+      candidates,
+      promptText,
+    });
+  }
+
+  async function callGrok(promptText, apiKey, primaryModel) {
+    const candidates = [...new Set([primaryModel, 'grok-4.7', 'grok-3-mini', 'grok-4.5'].filter(Boolean))];
+    return callOpenAiCompatible({
+      providerId: 'grok',
+      providerLabel: 'xAI Grok',
+      endpoint: 'https://api.x.ai/v1/chat/completions',
+      apiKey,
+      candidates,
+      promptText,
+    });
   }
 
   async function analyze({ entries, preferredProvider = 'auto', focusQuestion = '' }) {
@@ -306,19 +456,26 @@ export function createAiAdvisor(options = {}) {
         stats,
         insight: null,
         setupHint:
-          'Add GEMINI_API_KEY (from Google AI Studio) or GROK_API_KEY (from xAI) in Render Environment Variables to generate personalized AI coaching.',
+          'Add GEMINI_API_KEY (Google AI Studio), GROQ_API_KEY (Groq), or GROK_API_KEY (xAI) in Render Environment Variables to generate personalized AI coaching.',
       };
     }
 
     let chosen = preferredProvider;
     if (chosen === 'auto' || !chosen) {
-      chosen = cfg.geminiKey ? 'gemini' : 'grok';
+      chosen = cfg.geminiKey ? 'gemini' : cfg.groqKey ? 'groq' : 'grok';
     }
 
     if (chosen === 'gemini' && !cfg.geminiKey) {
       throw new HttpError(
         400,
         'Google Gemini is not configured. Add GEMINI_API_KEY in Render Environment Variables.',
+        'PROVIDER_NOT_CONFIGURED'
+      );
+    }
+    if (chosen === 'groq' && !cfg.groqKey) {
+      throw new HttpError(
+        400,
+        'Groq is not configured. Add GROQ_API_KEY in Render Environment Variables.',
         'PROVIDER_NOT_CONFIGURED'
       );
     }
@@ -331,10 +488,14 @@ export function createAiAdvisor(options = {}) {
     }
 
     const prompt = buildAdvisorPrompt(logged, stats, focusQuestion);
-    const aiResult =
-      chosen === 'gemini'
-        ? await callGemini(prompt, cfg.geminiKey, cfg.geminiModel)
-        : await callGrok(prompt, cfg.grokKey, cfg.grokModel);
+    let aiResult;
+    if (chosen === 'gemini') {
+      aiResult = await callGemini(prompt, cfg.geminiKey, cfg.geminiModel);
+    } else if (chosen === 'groq') {
+      aiResult = await callGroq(prompt, cfg.groqKey, cfg.groqModel);
+    } else {
+      aiResult = await callGrok(prompt, cfg.grokKey, cfg.grokModel);
+    }
 
     return {
       aiConfigured: true,

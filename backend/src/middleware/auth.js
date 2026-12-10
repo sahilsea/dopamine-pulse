@@ -1,11 +1,12 @@
 import { verifyAuthToken } from '../utils/crypto.js';
 
 export class HttpError extends Error {
-  constructor(status, message, code = 'ERROR', details = undefined) {
+  constructor(status, message, code = 'ERROR', details = undefined, expose = undefined) {
     super(message);
     this.status = status;
     this.code = code;
     this.details = details;
+    this.expose = expose ?? (status < 500 || code === 'AI_UPSTREAM_ERROR');
   }
 }
 

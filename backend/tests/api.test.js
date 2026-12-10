@@ -441,8 +441,10 @@ describe('Dopamine Pulse Backend API', () => {
     const aiAdvisor = createAiAdvisor({
       fetchFn: mockFetch,
       geminiApiKey: 'fake-gemini-key',
-      geminiModel: 'gemini-flash-latest',
-      grokApiKey: 'fake-grok-key',
+      geminiModel: 'gemini-2.5-flash',
+      groqApiKey: 'gsk_fake-groq-key',
+      groqModel: 'llama-3.3-70b-versatile',
+      grokApiKey: 'xai-fake-grok-key',
       grokModel: 'grok-4.7',
     });
     const aiApp = createApp(db, { aiAdvisor, allowedOrigins: '*' });
@@ -463,9 +465,20 @@ describe('Dopamine Pulse Backend API', () => {
     assert.equal(geminiRes.status, 200);
     assert.equal(geminiRes.data.aiConfigured, true);
     assert.equal(geminiRes.data.insight.provider, 'gemini');
-    assert.equal(geminiRes.data.insight.model, 'gemini-flash-latest');
+    assert.equal(geminiRes.data.insight.model, 'gemini-2.5-flash');
     assert.ok(capturedCall.url.includes('generativelanguage.googleapis.com'));
     assert.equal(capturedCall.init.headers['x-goog-api-key'], 'fake-gemini-key');
+
+    const groqRes = await reqThroughAiApp('/api/insights/analyze', {
+      method: 'POST',
+      token,
+      body: { rangeDays: 14, provider: 'groq' },
+    });
+    assert.equal(groqRes.status, 200);
+    assert.equal(groqRes.data.insight.provider, 'groq');
+    assert.equal(groqRes.data.insight.model, 'llama-3.3-70b-versatile');
+    assert.equal(capturedCall.url, 'https://api.groq.com/openai/v1/chat/completions');
+    assert.equal(capturedCall.init.headers.Authorization, 'Bearer gsk_fake-groq-key');
 
     const grokRes = await reqThroughAiApp('/api/insights/analyze', {
       method: 'POST',
@@ -476,14 +489,60 @@ describe('Dopamine Pulse Backend API', () => {
     assert.equal(grokRes.data.insight.provider, 'grok');
     assert.equal(grokRes.data.insight.model, 'grok-4.7');
     assert.equal(capturedCall.url, 'https://api.x.ai/v1/chat/completions');
-    assert.equal(capturedCall.init.headers.Authorization, 'Bearer fake-grok-key');
+    assert.equal(capturedCall.init.headers.Authorization, 'Bearer xai-fake-grok-key');
 
     // Latest insight persists in DB
     const latestRes = await reqThroughAiApp('/api/insights', { token });
     assert.equal(latestRes.status, 200);
     assert.equal(latestRes.data.aiConfigured, true);
-    assert.equal(latestRes.data.availableProviders.length, 2);
+    assert.equal(latestRes.data.availableProviders.length, 3);
     assert.equal(latestRes.data.latestInsight.provider, 'grok');
+
+    // Smart gsk_ routing if placed under GROK_API_KEY + upstream error transparency
+    const gskMisplacedAdvisor = createAiAdvisor({
+      fetchFn: mockFetch,
+      geminiApiKey: '',
+      groqApiKey: '',
+      grokApiKey: 'gsk_placed_in_grok_var',
+      groqModel: 'llama-3.3-70b-versatile',
+    });
+    const gskMisplacedApp = createApp(db, { aiAdvisor: gskMisplacedAdvisor, allowedOrigins: '*' });
+    const prevApp2 = app;
+    app = gskMisplacedApp;
+    const routedRes = await api('/api/insights/analyze', {
+      method: 'POST',
+      token,
+      body: { rangeDays: 14, provider: 'auto' },
+    }).finally(() => {
+      app = prevApp2;
+    });
+    assert.equal(routedRes.status, 200);
+    assert.equal(routedRes.data.insight.provider, 'groq');
+    assert.equal(capturedCall.url, 'https://api.groq.com/openai/v1/chat/completions');
+
+    // Upstream API errors expose real actionable details instead of generic 500 mask
+    const errAdvisor = createAiAdvisor({
+      fetchFn: async () =>
+        new Response(JSON.stringify({ error: { message: 'API key not valid. Please pass a valid API key.' } }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      geminiApiKey: 'bad-key',
+      groqApiKey: '',
+      grokApiKey: '',
+    });
+    const errApp = createApp(db, { aiAdvisor: errAdvisor, allowedOrigins: '*' });
+    app = errApp;
+    const upstreamErrRes = await api('/api/insights/analyze', {
+      method: 'POST',
+      token,
+      body: { rangeDays: 14 },
+    }).finally(() => {
+      app = prevApp2;
+    });
+    assert.equal(upstreamErrRes.status, 502);
+    assert.equal(upstreamErrRes.data.error.code, 'AI_UPSTREAM_ERROR');
+    assert.ok(upstreamErrRes.data.error.message.includes('API key not valid'));
   });
 
   test('CORS allows configured frontend origin and rejects disallowed origin', async () => {

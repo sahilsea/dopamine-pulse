@@ -402,6 +402,7 @@ globalThis.tailwind.config = {
               <select id="ai-provider-select" aria-label="AI provider" class="rounded-full bg-light-surface-container-low border-0 px-gutter-md py-gutter-sm min-h-[42px] font-label text-label-sm text-light-on-surface focus:ring-2 focus:ring-light-primary">
                 <option value="auto">Auto AI</option>
                 <option value="gemini">Google Gemini</option>
+                <option value="groq">Groq (Llama)</option>
                 <option value="grok">xAI Grok</option>
               </select>
 
@@ -1025,10 +1026,13 @@ globalThis.tailwind.config = {
 
         if (Array.isArray(data.availableProviders)) {
           const geminiOpt = aiProviderSelect.querySelector('option[value="gemini"]');
+          const groqOpt = aiProviderSelect.querySelector('option[value="groq"]');
           const grokOpt = aiProviderSelect.querySelector('option[value="grok"]');
           const hasGemini = data.availableProviders.some((p) => p.id === 'gemini');
+          const hasGroq = data.availableProviders.some((p) => p.id === 'groq');
           const hasGrok = data.availableProviders.some((p) => p.id === 'grok');
           if (geminiOpt) geminiOpt.textContent = hasGemini ? 'Google Gemini (ready)' : 'Google Gemini (key needed)';
+          if (groqOpt) groqOpt.textContent = hasGroq ? 'Groq Llama (ready)' : 'Groq Llama (key needed)';
           if (grokOpt) grokOpt.textContent = hasGrok ? 'xAI Grok (ready)' : 'xAI Grok (key needed)';
         }
 
@@ -1036,7 +1040,7 @@ globalThis.tailwind.config = {
           aiSetupBanner.classList.remove('hidden');
           aiSetupText.textContent =
             data.setupHint ||
-            'Add GEMINI_API_KEY or GROK_API_KEY in Render Environment Variables to generate personalized AI coaching.';
+            'Add GEMINI_API_KEY, GROQ_API_KEY, or GROK_API_KEY in Render Environment Variables to generate personalized AI coaching.';
         } else {
           aiSetupBanner.classList.add('hidden');
         }
@@ -1048,7 +1052,14 @@ globalThis.tailwind.config = {
           return;
         }
 
-        const providerName = insight.provider === 'gemini' ? 'Google Gemini' : insight.provider === 'grok' ? 'xAI Grok' : insight.provider;
+        const providerName =
+          insight.provider === 'gemini'
+            ? 'Google Gemini'
+            : insight.provider === 'groq'
+              ? 'Groq'
+              : insight.provider === 'grok'
+                ? 'xAI Grok'
+                : insight.provider;
         const when = insight.createdAt
           ? new Date(insight.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
           : '';

@@ -44,8 +44,8 @@ export function createInsightsRouter(db, aiAdvisor) {
       }
 
       const provider = req.body?.provider ? String(req.body.provider).toLowerCase() : 'auto';
-      if (!['auto', 'gemini', 'grok'].includes(provider)) {
-        throw new HttpError(400, 'provider must be "auto", "gemini", or "grok".', 'VALIDATION_ERROR');
+      if (!['auto', 'gemini', 'groq', 'grok'].includes(provider)) {
+        throw new HttpError(400, 'provider must be "auto", "gemini", "groq", or "grok".', 'VALIDATION_ERROR');
       }
 
       const focusQuestion = req.body?.focusQuestion

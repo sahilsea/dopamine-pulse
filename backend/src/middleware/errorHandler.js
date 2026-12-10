@@ -17,8 +17,9 @@ export function errorHandler(err, _req, res, _next) {
     console.error('[api:error]', err);
   }
 
+  const shouldExpose = Boolean(err.expose) || status < 500;
   const message =
-    status >= 500 && env.isProduction
+    status >= 500 && env.isProduction && !shouldExpose
       ? 'Something went wrong on our end. Please try again.'
       : err.message || 'Request failed.';
 

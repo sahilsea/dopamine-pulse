@@ -101,15 +101,18 @@ ALLOWED_ORIGINS=https://dopamine-pulse.vercel.app
 
 ---
 
-## Step 6 — Optional: Enable AI Dopamine Insights (Gemini or Grok)
+## Step 6 — Optional: Enable AI Dopamine Insights (Gemini, Groq, or Grok)
 
-On your Render Web Service (`dopamine-pulse-api`) → **Environment**, add one (or both) of these API keys:
+On your Render Web Service (`dopamine-pulse-api`) → **Environment**, add one (or more) of these API keys:
 
 - **Google AI Studio (Gemini):**
   - `GEMINI_API_KEY` = *(your key from Google AI Studio)*
-  - *(Optional)* `GEMINI_MODEL` = `gemini-flash-latest`
+  - *(Optional)* `GEMINI_MODEL` = `gemini-2.5-flash`
+- **Groq (Fast Llama Inference):**
+  - `GROQ_API_KEY` = *(your `gsk_...` key from [console.groq.com/keys](https://console.groq.com/keys))*
+  - *(Optional)* `GROQ_MODEL` = `llama-3.3-70b-versatile`
 - **xAI Grok:**
-  - `GROK_API_KEY` = *(your key from xAI Console)*
+  - `GROK_API_KEY` = *(your `xai-...` key from xAI Console)*
   - *(Optional)* `GROK_MODEL` = `grok-4.7`
 
 Save changes on Render and your live **AI dopamine insights** panel will analyze your logs, triggers, and notes.

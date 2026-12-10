@@ -36,6 +36,12 @@ function parseAllowedOrigins() {
   return origins.length ? origins : '*';
 }
 
+function cleanEnvSecret(val) {
+  return String(val || '')
+    .trim()
+    .replace(/^['"]+|['"]+$/g, '');
+}
+
 export const env = {
   port: Number(process.env.PORT) || 4000,
   nodeEnv,
@@ -51,8 +57,10 @@ export const env = {
   googleClientId: process.env.GOOGLE_CLIENT_ID?.trim() || '',
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET?.trim() || '',
   googleRedirectUri: process.env.GOOGLE_REDIRECT_URI?.trim() || '',
-  geminiApiKey: (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '').trim(),
-  geminiModel: (process.env.GEMINI_MODEL || 'gemini-flash-latest').trim(),
-  grokApiKey: (process.env.GROK_API_KEY || process.env.XAI_API_KEY || '').trim(),
+  geminiApiKey: cleanEnvSecret(process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY),
+  geminiModel: (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim(),
+  groqApiKey: cleanEnvSecret(process.env.GROQ_API_KEY),
+  groqModel: (process.env.GROQ_MODEL || 'llama-3.3-70b-versatile').trim(),
+  grokApiKey: cleanEnvSecret(process.env.GROK_API_KEY || process.env.XAI_API_KEY),
   grokModel: (process.env.GROK_MODEL || 'grok-4.7').trim(),
 };
