@@ -2,10 +2,13 @@ import { Router } from 'express';
 import { HttpError } from '../middleware/auth.js';
 import {
   buildDayPayload,
+  formatHour12,
+  getBandLabel,
   isValidDateStr,
   normalizeTriggers,
   parseTimeInput,
 } from '../utils/dopamine.js';
+import { computeLogAnalytics } from '../services/aiAdvisor.js';
 
 function todayUtcDateStr() {
   return new Date().toISOString().slice(0, 10);
@@ -15,6 +18,81 @@ function addDays(dateStr, delta) {
   const [y, m, d] = dateStr.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d + delta));
   return dt.toISOString().slice(0, 10);
+}
+
+function formatFriendlyDateHeading(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.toLocaleDateString('en-US', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+function buildChatbotMarkdown({ rangeLabel, from, to, stats, entries }) {
+  const logged = entries.filter((e) => e.status === 'logged' && e.level !== null);
+  const lines = [
+    '# Dopamine Pulse — Personal Dopamine Logs Export',
+    `**Range:** ${rangeLabel}${from && to ? ` (${from === to ? from : `${from} to ${to}`})` : ''}`,
+    `**Logged entries:** ${stats.totalEntries} across ${stats.daysTracked} day(s)`,
+    '',
+  ];
+
+  if (stats.totalEntries > 0) {
+    lines.push('## Summary Statistics');
+    lines.push(`- **Average dopamine:** ${stats.averageLevel}% (${getBandLabel(stats.averageLevel)})`);
+    if (stats.peakEntry) {
+      lines.push(`- **Peak reading:** ${stats.peakEntry.level}% at ${stats.peakEntry.hour} (${stats.peakEntry.date})`);
+    }
+    if (stats.lowestEntry) {
+      lines.push(`- **Lowest reading:** ${stats.lowestEntry.level}% at ${stats.lowestEntry.hour} (${stats.lowestEntry.date})`);
+    }
+    if (stats.peakWindow) {
+      lines.push(`- **Strongest time window:** ${stats.peakWindow.hour} (avg ${stats.peakWindow.avg}%)`);
+    }
+    if (stats.topBoosters && stats.topBoosters.length) {
+      lines.push(
+        `- **Top uplifting triggers:** ${stats.topBoosters.map((t) => `${t.name} (avg ${t.avgLevel}%, ${t.count}x)`).join(', ')}`
+      );
+    }
+    if (stats.topDrains && stats.topDrains.length) {
+      lines.push(
+        `- **Low-energy triggers:** ${stats.topDrains.map((t) => `${t.name} (avg ${t.avgLevel}%, ${t.count}x)`).join(', ')}`
+      );
+    }
+    lines.push(`- **Spike → dip cycles (≥20% drop within 2h):** ${stats.spikeCrashCount}`);
+    lines.push('');
+  }
+
+  lines.push('## Chronological Logs');
+  if (!logged.length) {
+    lines.push('_No logged entries found in this range._');
+  } else {
+    const byDate = new Map();
+    for (const e of logged) {
+      if (!byDate.has(e.date)) byDate.set(e.date, []);
+      byDate.get(e.date).push(e);
+    }
+    for (const [dateStr, dayEntries] of byDate.entries()) {
+      lines.push(`### ${formatFriendlyDateHeading(dateStr)} (\`${dateStr}\`)`);
+      for (const e of dayEntries) {
+        const trigStr = e.triggers.length ? e.triggers.join(', ') : 'None';
+        const noteStr = e.note ? ` | Note: ${e.note}` : '';
+        lines.push(`- **${e.time}** — **${e.level}% (${e.bandLabel})** | Triggers: ${trigStr}${noteStr}`);
+      }
+      lines.push('');
+    }
+  }
+
+  lines.push('---');
+  lines.push(
+    '**Prompt for AI:** Please analyze my dopamine logs above. Summarize how my levels shift across different times of day, triggers, and personal notes, point out any spike-and-crash patterns, and suggest practical steps I can take to keep a healthy, steady dopamine baseline.'
+  );
+
+  return lines.join('\n');
 }
 
 export function createLogsRouter(db) {
@@ -81,6 +159,88 @@ export function createLogsRouter(db) {
       });
 
       res.json({ from, to, days });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/export', async (req, res, next) => {
+    try {
+      const rawRange = String(req.query.range ?? req.query.rangeDays ?? 'all').trim().toLowerCase();
+      const refDate = req.query.date ? String(req.query.date).trim() : todayUtcDateStr();
+
+      if (!isValidDateStr(refDate)) {
+        throw new HttpError(400, 'Invalid date parameter. Expected YYYY-MM-DD.', 'VALIDATION_ERROR');
+      }
+
+      let rows;
+      let from = null;
+      let to = null;
+      let rangeLabel = 'All recorded data';
+      let range = 'all';
+
+      if (rawRange === 'all') {
+        rows = await db.logs.getAll(req.user.id);
+        if (rows.length) {
+          from = rows[0].logDate;
+          to = rows[rows.length - 1].logDate;
+        }
+      } else {
+        const rangeDays = Number(rawRange);
+        if (!Number.isInteger(rangeDays) || rangeDays < 1 || rangeDays > 365) {
+          throw new HttpError(
+            400,
+            'range must be "all" or an integer between 1 and 365.',
+            'VALIDATION_ERROR'
+          );
+        }
+        range = rangeDays;
+        to = refDate;
+        from = addDays(refDate, -(rangeDays - 1));
+        rangeLabel = rangeDays === 1 ? 'Current day' : `Last ${rangeDays} days`;
+        rows = await db.logs.getRange(req.user.id, from, to);
+      }
+
+      const sortedRows = rows
+        .slice()
+        .sort((a, b) =>
+          a.logDate === b.logDate
+            ? a.hour24 * 60 + Number(a.minute ?? 0) - (b.hour24 * 60 + Number(b.minute ?? 0))
+            : a.logDate.localeCompare(b.logDate)
+        );
+
+      const entries = sortedRows.map((r) => ({
+        date: r.logDate,
+        time: formatHour12(r.hour24, r.minute ?? 0),
+        hour24: r.hour24,
+        minute: Number(r.minute ?? 0),
+        level: r.status === 'skipped' ? null : r.level,
+        bandLabel: r.status === 'skipped' ? null : r.bandLabel || getBandLabel(r.level),
+        status: r.status,
+        triggers: r.triggers || [],
+        note: r.note || null,
+      }));
+
+      const stats = computeLogAnalytics(sortedRows);
+      const markdownPrompt = buildChatbotMarkdown({
+        rangeLabel,
+        from,
+        to,
+        stats,
+        entries,
+      });
+
+      res.json({
+        exportedAt: new Date().toISOString(),
+        range,
+        rangeLabel,
+        from,
+        to,
+        totalEntries: entries.length,
+        stats,
+        entries,
+        markdownPrompt,
+      });
     } catch (err) {
       next(err);
     }

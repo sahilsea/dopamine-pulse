@@ -134,9 +134,10 @@ Save changes on Render and your live **AI dopamine insights** panel will analyze
 | `PUT` | `/api/logs/:date/:hour` | Bearer | Create or update an hour reading (`level`, `triggers`, `note`, `status`) |
 | `DELETE` | `/api/logs/:date/:hour` | Bearer | Clear a logged or skipped hour |
 | `GET` | `/api/logs/history?from=&to=` | Bearer | Daily summaries across up to 90 days |
+| `GET` | `/api/logs/export?range=all\|N&date=` | Bearer | Export logs + chatbot prompt Markdown and stats (`all`, `1`, `2`, `5`, `7`, etc.) |
 | `GET` | `/api/reminders` | Bearer | Fetch hourly prompt settings |
 | `PUT` | `/api/reminders` | Bearer | Update `enabled`, `startHour`, `endHour`, `snoozedUntil` |
 | `POST` | `/api/reminders/snooze` | Bearer | Snooze prompts (`{ minutes: 30 }`) |
 | `POST` | `/api/reminders/skip` | Bearer | Mark `{ date, hour }` as skipped |
 | `GET` | `/api/insights` | Bearer | Fetch AI configuration status, pattern stats, and latest insight |
-| `POST` | `/api/insights/analyze` | Bearer | Analyze logs over `rangeDays` using Gemini or Grok and save advice |
+| `POST` | `/api/insights/analyze` | Bearer | Analyze logs over `rangeDays` using Gemini, Groq, or Grok and save advice |

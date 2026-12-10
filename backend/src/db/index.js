@@ -403,6 +403,16 @@ export async function createDatabase(options = {}) {
       return rows.map(mapLog);
     },
 
+    async getAll(userId) {
+      const rows = await queryAll(
+        `SELECT * FROM dopamine_logs
+         WHERE user_id = ?
+         ORDER BY log_date ASC, hour_24 ASC, minute ASC`,
+        [userId]
+      );
+      return rows.map(mapLog);
+    },
+
     async upsertHour({ userId, logDate, hour24, minute = 0, level = null, status = 'logged', triggers = [], note = null }) {
       const id = crypto.randomUUID();
       const now = new Date().toISOString();

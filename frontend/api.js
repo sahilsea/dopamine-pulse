@@ -199,5 +199,12 @@
         body: { rangeDays, referenceDate, provider, focusQuestion },
       });
     },
+
+    async exportLogs({ range = 'all', dateStr } = {}) {
+      const params = new URLSearchParams();
+      params.set('range', String(range));
+      if (dateStr) params.set('date', dateStr);
+      return request(`/api/logs/export?${params.toString()}`);
+    },
   };
 })();

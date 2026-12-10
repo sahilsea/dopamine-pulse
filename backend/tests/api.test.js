@@ -732,6 +732,65 @@ describe('Dopamine Pulse Backend API', () => {
     }
   });
 
+  test('export endpoint extracts all data and 1/2/5/7-day slices with chatbot markdown', async () => {
+    const user = await api('/api/auth/register', {
+      method: 'POST',
+      body: { email: 'exporter@example.com', password: 'password123' },
+    });
+    const token = user.data.token;
+
+    await api('/api/logs/2026-12-01/8:00%20am', {
+      method: 'PUT',
+      token,
+      body: { level: 60, triggers: ['Caffeine'], note: 'Earlier baseline morning' },
+    });
+    await api('/api/logs/2026-12-06/9:30%20am', {
+      method: 'PUT',
+      token,
+      body: { level: 78, triggers: ['Sunlight'], note: '5-day window entry' },
+    });
+    await api('/api/logs/2026-12-09/14:30', {
+      method: 'PUT',
+      token,
+      body: { level: 50, triggers: ['Screen scroll'], note: '2-day window entry' },
+    });
+    await api('/api/logs/2026-12-10/7:30%20am', {
+      method: 'PUT',
+      token,
+      body: { level: 90, triggers: ['Movement', 'Sunrise walk'], note: 'Today morning boost' },
+    });
+
+    const expAll = await api('/api/logs/export?range=all', { token });
+    assert.equal(expAll.status, 200);
+    assert.equal(expAll.data.range, 'all');
+    assert.equal(expAll.data.totalEntries, 4);
+    assert.equal(expAll.data.from, '2026-12-01');
+    assert.equal(expAll.data.to, '2026-12-10');
+    assert.ok(expAll.data.markdownPrompt.includes('Dopamine Pulse — Personal Dopamine Logs Export'));
+    assert.ok(expAll.data.markdownPrompt.includes('Sunrise walk'));
+    assert.ok(expAll.data.markdownPrompt.includes('Today morning boost'));
+
+    const exp1 = await api('/api/logs/export?range=1&date=2026-12-10', { token });
+    assert.equal(exp1.status, 200);
+    assert.equal(exp1.data.totalEntries, 1);
+    assert.equal(exp1.data.entries[0].time, '7:30 am');
+
+    const exp2 = await api('/api/logs/export?range=2&date=2026-12-10', { token });
+    assert.equal(exp2.status, 200);
+    assert.equal(exp2.data.totalEntries, 2);
+
+    const exp5 = await api('/api/logs/export?range=5&date=2026-12-10', { token });
+    assert.equal(exp5.status, 200);
+    assert.equal(exp5.data.totalEntries, 3);
+
+    const exp7 = await api('/api/logs/export?range=7&date=2026-12-10', { token });
+    assert.equal(exp7.status, 200);
+    assert.equal(exp7.data.totalEntries, 3);
+
+    const badRange = await api('/api/logs/export?range=0&date=2026-12-10', { token });
+    assert.equal(badRange.status, 400);
+  });
+
   test('CORS allows configured frontend origin and rejects disallowed origin', async () => {
     const allowed = await api('/api/health', {
       headers: { Origin: 'https://dopamine-pulse.vercel.app' },
