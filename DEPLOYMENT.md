@@ -108,9 +108,9 @@ On your Render Web Service (`dopamine-pulse-api`) → **Environment**, add one (
 - **Google AI Studio (Gemini):**
   - `GEMINI_API_KEY` = *(your key from Google AI Studio)*
   - *(Optional)* `GEMINI_MODEL` = `gemini-2.5-flash`
-- **Groq (Fast Llama Inference):**
+- **Groq (Fast Inference):**
   - `GROQ_API_KEY` = *(your `gsk_...` key from [console.groq.com/keys](https://console.groq.com/keys))*
-  - *(Optional)* `GROQ_MODEL` = `llama-3.3-70b-versatile`
+  - *(Optional)* `GROQ_MODEL` = `openai/gpt-oss-120b`
 - **xAI Grok:**
   - `GROK_API_KEY` = *(your `xai-...` key from xAI Console)*
   - *(Optional)* `GROK_MODEL` = `grok-4.7`

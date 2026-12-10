@@ -60,7 +60,7 @@ export const env = {
   geminiApiKey: cleanEnvSecret(process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY),
   geminiModel: (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim(),
   groqApiKey: cleanEnvSecret(process.env.GROQ_API_KEY),
-  groqModel: (process.env.GROQ_MODEL || 'llama-3.3-70b-versatile').trim(),
+  groqModel: (process.env.GROQ_MODEL || 'openai/gpt-oss-120b').trim(),
   grokApiKey: cleanEnvSecret(process.env.GROK_API_KEY || process.env.XAI_API_KEY),
   grokModel: (process.env.GROK_MODEL || 'grok-4.7').trim(),
 };

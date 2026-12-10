@@ -2,6 +2,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dopamine Pulse — Hourly Dopamine Tracker</title>
+  <meta name="theme-color" content="#FBF9F4">
+  <link rel="icon" href="./favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
@@ -119,12 +124,15 @@ globalThis.tailwind.config = {
   <div class="min-h-screen bg-light-surface text-light-on-surface flex flex-col">
     <!-- Top App Header -->
     <header class="w-full max-w-[1200px] mx-auto px-gutter-md md:px-page-margin pt-gutter-lg md:pt-gutter-xl pb-gutter-md md:pb-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
-      <div class="flex flex-col gap-gutter-xs">
-        <div class="flex items-baseline gap-gutter-xs tracking-tight">
-          <span class="font-headline font-normal text-headline-md text-light-on-surface">Dopamine</span>
-          <span class="font-headline font-normal italic text-headline-md text-light-primary">Pulse</span>
+      <div class="flex items-center gap-gutter-sm">
+        <img src="./assets/logo-mark.png" alt="Dopamine Pulse logo" class="w-11 h-11 rounded-DEFAULT object-cover shrink-0 ring-1 ring-light-outline-variant/40">
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-baseline gap-gutter-xs tracking-tight">
+            <span class="font-headline font-normal text-headline-md text-light-on-surface">Dopamine</span>
+            <span class="font-headline font-normal italic text-headline-md text-light-primary">Pulse</span>
+          </div>
+          <span id="header-date-subtitle" class="font-label text-label-sm text-light-on-surface-variant">Hourly Rhythm</span>
         </div>
-        <span id="header-date-subtitle" class="font-label text-label-sm text-light-on-surface-variant">Hourly Rhythm</span>
       </div>
 
       <div class="flex flex-wrap items-center gap-gutter-sm">
@@ -394,15 +402,18 @@ globalThis.tailwind.config = {
 
             <div class="flex flex-wrap items-center gap-gutter-sm w-full sm:w-auto">
               <select id="ai-range-select" aria-label="Analysis range" class="rounded-full bg-light-surface-container-low border-0 px-gutter-md py-gutter-sm min-h-[42px] font-label text-label-sm text-light-on-surface focus:ring-2 focus:ring-light-primary">
+                <option value="1" selected>Current day</option>
+                <option value="2">Last 2 days</option>
+                <option value="5">Last 5 days</option>
                 <option value="7">Last 7 days</option>
-                <option value="14" selected>Last 14 days</option>
+                <option value="14">Last 14 days</option>
                 <option value="30">Last 30 days</option>
               </select>
 
               <select id="ai-provider-select" aria-label="AI provider" class="rounded-full bg-light-surface-container-low border-0 px-gutter-md py-gutter-sm min-h-[42px] font-label text-label-sm text-light-on-surface focus:ring-2 focus:ring-light-primary">
                 <option value="auto">Auto AI</option>
                 <option value="gemini">Google Gemini</option>
-                <option value="groq">Groq (Llama)</option>
+                <option value="groq">Groq</option>
                 <option value="grok">xAI Grok</option>
               </select>
 
@@ -734,18 +745,23 @@ globalThis.tailwind.config = {
           logNoteInput.value = slot.note || '';
           clearHourBtn.classList.remove('hidden');
           setFeedback(`Editing ${slot.hour} reading (${slot.level}% · ${slot.bandLabel}).`);
+          const trigText = slot.triggers.length ? slot.triggers.join(' · ') : 'No triggers';
+          const noteSnippet = slot.note ? ` · "${slot.note.slice(0, 45)}${slot.note.length > 45 ? '…' : ''}"` : '';
+          chartHoverDetail.textContent = `${slot.hour} · ${slot.level}% (${slot.bandLabel}) · ${trigText}${noteSnippet}`;
         } else if (slot && slot.status === 'skipped') {
           setDopamineLevel(55);
           setTriggers([]);
           logNoteInput.value = '';
           clearHourBtn.classList.remove('hidden');
           setFeedback(`${slot.hour} was marked skipped — save a reading to replace it.`);
+          chartHoverDetail.textContent = `${slot.hour} · Skipped`;
         } else {
           setDopamineLevel(55);
           setTriggers([]);
           logNoteInput.value = '';
           clearHourBtn.classList.add('hidden');
           setFeedback(`Ready to log ${label} on ${dayLabel.textContent}.`);
+          chartHoverDetail.textContent = `${label} · Not logged yet`;
         }
 
         renderTimeline();
@@ -1046,6 +1062,7 @@ globalThis.tailwind.config = {
         renderHeaderAndMetrics();
         renderReminders();
         selectSlot(selectedSlotKey);
+        loadInsights();
       }
 
       function renderInsightStats(stats) {
@@ -1075,7 +1092,7 @@ globalThis.tailwind.config = {
           const hasGroq = data.availableProviders.some((p) => p.id === 'groq');
           const hasGrok = data.availableProviders.some((p) => p.id === 'grok');
           if (geminiOpt) geminiOpt.textContent = hasGemini ? 'Google Gemini (ready)' : 'Google Gemini (key needed)';
-          if (groqOpt) groqOpt.textContent = hasGroq ? 'Groq Llama (ready)' : 'Groq Llama (key needed)';
+          if (groqOpt) groqOpt.textContent = hasGroq ? 'Groq (ready)' : 'Groq (key needed)';
           if (grokOpt) grokOpt.textContent = hasGrok ? 'xAI Grok (ready)' : 'xAI Grok (key needed)';
         }
 
@@ -1106,7 +1123,12 @@ globalThis.tailwind.config = {
         const when = insight.createdAt
           ? new Date(insight.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
           : '';
-        aiMetaBadge.textContent = `${providerName} · ${insight.model} · ${insight.rangeDays}d${when ? ` · ${when}` : ''}`;
+        const rangeLabel = insight.rangeDays === 1 ? '1 day' : `${insight.rangeDays}d`;
+        const logSummary =
+          insight.stats && insight.stats.totalEntries
+            ? ` · ${insight.stats.totalEntries} logs, ${insight.stats.notesCount ?? 0} notes`
+            : '';
+        aiMetaBadge.textContent = `${providerName} · ${insight.model} · ${rangeLabel}${logSummary}${when ? ` · ${when}` : ''}`;
         aiSummaryText.textContent = insight.summary;
 
         aiPatternsList.innerHTML = '';
@@ -1150,7 +1172,8 @@ globalThis.tailwind.config = {
 
       async function loadInsights() {
         try {
-          const data = await api.getInsights();
+          const rangeDays = Number(aiRangeSelect.value) || 1;
+          const data = await api.getInsights({ dateStr: currentDate, rangeDays });
           renderInsightResult(data);
         } catch {
           // Keep page functional even if insights haven't run yet
@@ -1248,6 +1271,10 @@ globalThis.tailwind.config = {
         }
       });
 
+      aiRangeSelect.addEventListener('change', () => {
+        loadInsights();
+      });
+
       analyzeLogsBtn.addEventListener('click', async () => {
         analyzeLogsBtn.disabled = true;
         analyzeBtnLabel.textContent = 'Analyzing...';
@@ -1255,10 +1282,15 @@ globalThis.tailwind.config = {
         aiStatusMsg.classList.remove('text-light-error');
         aiStatusMsg.classList.add('text-light-on-surface-variant');
         try {
-          const rangeDays = Number(aiRangeSelect.value) || 14;
+          const rangeDays = Number(aiRangeSelect.value) || 1;
           const provider = aiProviderSelect.value || 'auto';
           const focusQuestion = aiFocusInput.value.trim();
-          const data = await api.analyzeInsights({ rangeDays, provider, focusQuestion });
+          const data = await api.analyzeInsights({
+            rangeDays,
+            referenceDate: currentDate,
+            provider,
+            focusQuestion,
+          });
           renderInsightResult(data);
           aiStatusMsg.textContent = data.aiConfigured ? 'Analysis updated.' : 'Pattern summary updated.';
         } catch (err) {
@@ -1340,7 +1372,7 @@ globalThis.tailwind.config = {
           if (activeUser && activeUser.firstName) {
             userGreetingText.textContent = `${activeUser.firstName} · Sign out`;
           }
-          await Promise.all([loadDay(currentDate), loadInsights()]);
+          await loadDay(currentDate);
         } catch (err) {
           if (err.status !== 401) {
             setFeedback(err.message, true);

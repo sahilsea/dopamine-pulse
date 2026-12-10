@@ -2,6 +2,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dopamine Pulse — Sign In &amp; Sign Up</title>
+  <meta name="theme-color" content="#FBF9F4">
+  <link rel="icon" href="./favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
@@ -122,9 +127,12 @@ globalThis.tailwind.config = {
 
     <!-- Top-Left Minimalist Editorial Brand -->
     <header class="w-full max-w-[1200px] mx-auto px-gutter-md md:px-gutter-xl pt-gutter-lg md:pt-gutter-xl pb-gutter-md flex items-center justify-between">
-      <div class="flex items-baseline gap-gutter-xs tracking-tight">
-        <span class="font-headline font-normal text-headline-md md:text-headline-lg text-light-on-surface">Dopamine</span>
-        <span class="font-headline font-normal italic text-headline-md md:text-headline-lg text-light-primary">Pulse</span>
+      <div class="flex items-center gap-gutter-sm">
+        <img src="./assets/logo-mark.png" alt="Dopamine Pulse logo" class="w-11 h-11 md:w-12 md:h-12 rounded-DEFAULT object-cover shrink-0 ring-1 ring-light-outline-variant/40">
+        <div class="flex items-baseline gap-gutter-xs tracking-tight">
+          <span class="font-headline font-normal text-headline-md md:text-headline-lg text-light-on-surface">Dopamine</span>
+          <span class="font-headline font-normal italic text-headline-md md:text-headline-lg text-light-primary">Pulse</span>
+        </div>
       </div>
     </header>
 

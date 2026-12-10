@@ -185,14 +185,18 @@
       });
     },
 
-    async getInsights() {
-      return request('/api/insights');
+    async getInsights({ dateStr, rangeDays } = {}) {
+      const params = new URLSearchParams();
+      if (dateStr) params.set('date', dateStr);
+      if (rangeDays) params.set('rangeDays', String(rangeDays));
+      const qs = params.toString();
+      return request(`/api/insights${qs ? `?${qs}` : ''}`);
     },
 
-    async analyzeInsights({ rangeDays = 14, provider = 'auto', focusQuestion = '' } = {}) {
+    async analyzeInsights({ rangeDays = 1, referenceDate, provider = 'auto', focusQuestion = '' } = {}) {
       return request('/api/insights/analyze', {
         method: 'POST',
-        body: { rangeDays, provider, focusQuestion },
+        body: { rangeDays, referenceDate, provider, focusQuestion },
       });
     },
   };

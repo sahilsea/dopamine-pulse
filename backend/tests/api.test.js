@@ -479,7 +479,7 @@ describe('Dopamine Pulse Backend API', () => {
       geminiApiKey: 'fake-gemini-key',
       geminiModel: 'gemini-2.5-flash',
       groqApiKey: 'gsk_fake-groq-key',
-      groqModel: 'llama-3.3-70b-versatile',
+      groqModel: 'openai/gpt-oss-120b',
       grokApiKey: 'xai-fake-grok-key',
       grokModel: 'grok-4.7',
     });
@@ -508,13 +508,87 @@ describe('Dopamine Pulse Backend API', () => {
     const groqRes = await reqThroughAiApp('/api/insights/analyze', {
       method: 'POST',
       token,
-      body: { rangeDays: 14, provider: 'groq' },
+      body: { rangeDays: 1, referenceDate: today, provider: 'groq' },
     });
     assert.equal(groqRes.status, 200);
+    assert.equal(groqRes.data.rangeDays, 1);
+    assert.equal(groqRes.data.from, today);
+    assert.equal(groqRes.data.to, today);
     assert.equal(groqRes.data.insight.provider, 'groq');
-    assert.equal(groqRes.data.insight.model, 'llama-3.3-70b-versatile');
+    assert.equal(groqRes.data.insight.model, 'openai/gpt-oss-120b');
     assert.equal(capturedCall.url, 'https://api.groq.com/openai/v1/chat/completions');
     assert.equal(capturedCall.init.headers.Authorization, 'Bearer gsk_fake-groq-key');
+
+    // Verify 2-day and 5-day date ranges isolate by referenceDate
+    const twoDaysRes = await reqThroughAiApp(`/api/insights?date=${today}&rangeDays=2`, { token });
+    assert.equal(twoDaysRes.status, 200);
+    assert.equal(twoDaysRes.data.rangeDays, 2);
+    assert.equal(twoDaysRes.data.stats.totalEntries, 2);
+
+    const fiveDaysRes = await reqThroughAiApp('/api/insights/analyze', {
+      method: 'POST',
+      token,
+      body: { rangeDays: 5, referenceDate: today, provider: 'groq' },
+    });
+    assert.equal(fiveDaysRes.status, 200);
+    assert.equal(fiveDaysRes.data.rangeDays, 5);
+
+    // Verify Groq auto-discovers active model when static candidates fail
+    const groqDiscoverAdvisor = createAiAdvisor({
+      fetchFn: async (url, init) => {
+        if (String(url).endsWith('/openai/v1/models')) {
+          return new Response(
+            JSON.stringify({
+              data: [{ id: 'whisper-large-v3' }, { id: 'qwen/qwen3.8-27b' }],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        const parsedBody = JSON.parse(init.body);
+        if (parsedBody.model !== 'qwen/qwen3.8-27b') {
+          return new Response(
+            JSON.stringify({
+              error: {
+                code: 'model_not_found',
+                message: `The model \`${parsedBody.model}\` does not exist or you do not have access to it.`,
+              },
+            }),
+            { status: 404, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    summary: 'Discovered active Groq model cleanly.',
+                    patterns: ['Morning sunlight helped.'],
+                    actionSteps: ['Keep steady transitions.'],
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      },
+      geminiApiKey: '',
+      groqApiKey: 'gsk_discover_key',
+      groqModel: 'llama-3.1-8b-instant',
+      grokApiKey: '',
+    });
+    const prevAppDiscover = app;
+    app = createApp(db, { aiAdvisor: groqDiscoverAdvisor, allowedOrigins: '*' });
+    const discoveredRes = await api('/api/insights/analyze', {
+      method: 'POST',
+      token,
+      body: { rangeDays: 1, referenceDate: today, provider: 'groq' },
+    }).finally(() => {
+      app = prevAppDiscover;
+    });
+    assert.equal(discoveredRes.status, 200);
+    assert.equal(discoveredRes.data.insight.model, 'qwen/qwen3.8-27b');
 
     await new Promise((resolve) => setTimeout(resolve, 5));
 

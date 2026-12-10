@@ -1,11 +1,26 @@
 import { Router } from 'express';
 import { HttpError } from '../middleware/auth.js';
 import { computeLogAnalytics } from '../services/aiAdvisor.js';
+import { isValidDateStr } from '../utils/dopamine.js';
 
-function utcDateOffset(daysOffset = 0) {
-  const dt = new Date();
-  dt.setUTCDate(dt.getUTCDate() + daysOffset);
+function todayUtcDateStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function addDaysToDateStr(dateStr, deltaDays) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
   return dt.toISOString().slice(0, 10);
+}
+
+function resolveDateRange(referenceDateRaw, rangeDays) {
+  const ref = referenceDateRaw ? String(referenceDateRaw).trim() : todayUtcDateStr();
+  if (!isValidDateStr(ref)) {
+    throw new HttpError(400, 'referenceDate must be YYYY-MM-DD.', 'VALIDATION_ERROR');
+  }
+  const to = ref;
+  const from = addDaysToDateStr(ref, -(rangeDays - 1));
+  return { from, to, referenceDate: ref };
 }
 
 export function createInsightsRouter(db, aiAdvisor) {
@@ -14,8 +29,13 @@ export function createInsightsRouter(db, aiAdvisor) {
   router.get('/', async (req, res, next) => {
     try {
       const cfg = aiAdvisor.getConfig();
-      const from = utcDateOffset(-30);
-      const to = utcDateOffset(1);
+      const rawDays = req.query?.rangeDays ?? 1;
+      const rangeDays = Number(rawDays);
+      if (!Number.isInteger(rangeDays) || rangeDays < 1 || rangeDays > 90) {
+        throw new HttpError(400, 'rangeDays must be an integer between 1 and 90.', 'VALIDATION_ERROR');
+      }
+
+      const { from, to, referenceDate } = resolveDateRange(req.query?.date, rangeDays);
 
       const [latestInsight, recentEntries] = await Promise.all([
         db.insights.getLatest(req.user.id),
@@ -28,6 +48,10 @@ export function createInsightsRouter(db, aiAdvisor) {
         aiConfigured: cfg.availableProviders.length > 0,
         availableProviders: cfg.availableProviders,
         latestInsight,
+        rangeDays,
+        from,
+        to,
+        referenceDate,
         stats,
       });
     } catch (err) {
@@ -37,7 +61,7 @@ export function createInsightsRouter(db, aiAdvisor) {
 
   router.post('/analyze', async (req, res, next) => {
     try {
-      const rawDays = req.body?.rangeDays ?? 14;
+      const rawDays = req.body?.rangeDays ?? 1;
       const rangeDays = Number(rawDays);
       if (!Number.isInteger(rangeDays) || rangeDays < 1 || rangeDays > 90) {
         throw new HttpError(400, 'rangeDays must be an integer between 1 and 90.', 'VALIDATION_ERROR');
@@ -52,8 +76,7 @@ export function createInsightsRouter(db, aiAdvisor) {
         ? String(req.body.focusQuestion).trim().slice(0, 300)
         : '';
 
-      const to = utcDateOffset(1);
-      const from = utcDateOffset(-(rangeDays - 1));
+      const { from, to, referenceDate } = resolveDateRange(req.body?.referenceDate, rangeDays);
       const entries = await db.logs.getRange(req.user.id, from, to);
 
       const result = await aiAdvisor.analyze({
@@ -63,7 +86,7 @@ export function createInsightsRouter(db, aiAdvisor) {
       });
 
       if (!result.aiConfigured) {
-        return res.json(result);
+        return res.json({ ...result, rangeDays, from, to, referenceDate });
       }
 
       const saved = await db.insights.save({
@@ -81,6 +104,10 @@ export function createInsightsRouter(db, aiAdvisor) {
       return res.json({
         aiConfigured: true,
         availableProviders: result.availableProviders,
+        rangeDays,
+        from,
+        to,
+        referenceDate,
         stats: result.stats,
         insight: saved,
       });

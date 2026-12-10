@@ -116,7 +116,7 @@ export function computeLogAnalytics(entries) {
 }
 
 function buildAdvisorPrompt(logged, stats, focusQuestion) {
-  const recentLogs = logged.slice(-80).map((e) => ({
+  const recentLogs = logged.slice(-300).map((e) => ({
     date: e.logDate,
     hour: formatHour12(e.hour24, e.minute ?? 0),
     level: e.level,
@@ -238,7 +238,7 @@ export function createAiAdvisor(options = {}) {
 
     const availableProviders = [];
     if (geminiKey) availableProviders.push({ id: 'gemini', label: 'Google Gemini', model: geminiModel });
-    if (groqKey) availableProviders.push({ id: 'groq', label: 'Groq (Llama)', model: groqModel });
+    if (groqKey) availableProviders.push({ id: 'groq', label: 'Groq', model: groqModel });
     if (grokKey) availableProviders.push({ id: 'grok', label: 'xAI Grok', model: grokModel });
 
     return { geminiKey, geminiModel, groqKey, groqModel, grokKey, grokModel, availableProviders };
@@ -377,10 +377,46 @@ export function createAiAdvisor(options = {}) {
     return { res, body };
   }
 
-  async function callOpenAiCompatible({ providerId, providerLabel, endpoint, apiKey, candidates, promptText }) {
-    let lastMsg = `${providerLabel} request failed.`;
+  async function discoverGroqModel(apiKey) {
+    try {
+      const res = await fetchFn('https://api.groq.com/openai/v1/models', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${apiKey}` },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!res.ok) return [];
+      const body = await res.json().catch(() => ({}));
+      const models = Array.isArray(body?.data) ? body.data : [];
+      const ids = models
+        .map((m) => String(m.id || '').trim())
+        .filter(
+          (id) =>
+            id &&
+            !/whisper|guard|tts|embed|safeguard|playai|orpheus/i.test(id)
+        );
+      const preferredOrder = [
+        'openai/gpt-oss-120b',
+        'openai/gpt-oss-20b',
+        'qwen/qwen3.8-27b',
+        'llama-3.3-70b-versatile',
+      ];
+      const ranked = [
+        ...preferredOrder.filter((id) => ids.includes(id)),
+        ...ids.filter((id) => !preferredOrder.includes(id)),
+      ];
+      return ranked;
+    } catch {
+      return [];
+    }
+  }
 
-    for (const model of candidates) {
+  async function callOpenAiCompatible({ providerId, providerLabel, endpoint, apiKey, candidates, promptText, discoverModelsFn }) {
+    let lastMsg = `${providerLabel} request failed.`;
+    const queue = [...candidates];
+    let discoveredOnce = false;
+
+    for (let i = 0; i < queue.length; i += 1) {
+      const model = queue[i];
       let { res, body } = await requestOpenAiCompatible({
         endpoint,
         apiKey,
@@ -401,8 +437,19 @@ export function createAiAdvisor(options = {}) {
 
       const errCode = body?.error?.code || '';
       const errMsg = body?.error?.message || '';
-      if (res.status === 404 || errCode === 'model_not_found' || /model.*not found|does not exist/i.test(errMsg)) {
+      if (
+        res.status === 404 ||
+        errCode === 'model_not_found' ||
+        /model.*not found|does not exist|do not have access/i.test(errMsg)
+      ) {
         lastMsg = formatUpstreamError(providerLabel, res.status, body);
+        if (!discoveredOnce && typeof discoverModelsFn === 'function') {
+          discoveredOnce = true;
+          const discovered = await discoverModelsFn(apiKey);
+          for (const d of discovered) {
+            if (!queue.includes(d)) queue.push(d);
+          }
+        }
         continue;
       }
 
@@ -423,7 +470,17 @@ export function createAiAdvisor(options = {}) {
   }
 
   async function callGroq(promptText, apiKey, primaryModel) {
-    const candidates = [...new Set([primaryModel, 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'].filter(Boolean))];
+    const candidates = [
+      ...new Set(
+        [
+          primaryModel,
+          'openai/gpt-oss-120b',
+          'openai/gpt-oss-20b',
+          'qwen/qwen3.8-27b',
+          'llama-3.3-70b-versatile',
+        ].filter(Boolean)
+      ),
+    ];
     return callOpenAiCompatible({
       providerId: 'groq',
       providerLabel: 'Groq',
@@ -431,6 +488,7 @@ export function createAiAdvisor(options = {}) {
       apiKey,
       candidates,
       promptText,
+      discoverModelsFn: discoverGroqModel,
     });
   }
 
@@ -458,6 +516,7 @@ export function createAiAdvisor(options = {}) {
       );
 
     const stats = computeLogAnalytics(logged);
+    stats.entriesSentToAi = Math.min(logged.length, 300);
 
     if (!logged.length) {
       throw new HttpError(
