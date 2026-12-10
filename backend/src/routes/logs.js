@@ -27,15 +27,17 @@ export function createLogsRouter(db) {
         throw new HttpError(400, 'Invalid date parameter. Expected YYYY-MM-DD.', 'VALIDATION_ERROR');
       }
 
-      const [rows, reminders] = await Promise.all([
+      const [rows, reminders, customTriggers] = await Promise.all([
         db.logs.getByDate(req.user.id, date),
         db.reminders.get(req.user.id),
+        db.logs.getRecentCustomTriggers(req.user.id),
       ]);
 
       const day = buildDayPayload(date, rows, reminders.startHour, reminders.endHour);
       res.json({
         ...day,
         reminders,
+        customTriggers,
       });
     } catch (err) {
       next(err);
@@ -113,7 +115,7 @@ export function createLogsRouter(db) {
         triggers = normalizeTriggers(req.body?.triggers);
       }
 
-      const note = req.body?.note ? String(req.body.note).trim().slice(0, 500) : null;
+      const note = req.body?.note ? String(req.body.note).trim().slice(0, 1000) : null;
 
       const entry = await db.logs.upsertHour({
         userId: req.user.id,
@@ -125,13 +127,14 @@ export function createLogsRouter(db) {
         note,
       });
 
-      const [rows, reminders] = await Promise.all([
+      const [rows, reminders, customTriggers] = await Promise.all([
         db.logs.getByDate(req.user.id, date),
         db.reminders.get(req.user.id),
+        db.logs.getRecentCustomTriggers(req.user.id),
       ]);
 
       const day = buildDayPayload(date, rows, reminders.startHour, reminders.endHour);
-      res.json({ entry, ...day });
+      res.json({ entry, ...day, customTriggers });
     } catch (err) {
       next(err);
     }
@@ -150,13 +153,14 @@ export function createLogsRouter(db) {
       }
 
       const deleted = await db.logs.deleteHour(req.user.id, date, hour24);
-      const [rows, reminders] = await Promise.all([
+      const [rows, reminders, customTriggers] = await Promise.all([
         db.logs.getByDate(req.user.id, date),
         db.reminders.get(req.user.id),
+        db.logs.getRecentCustomTriggers(req.user.id),
       ]);
 
       const day = buildDayPayload(date, rows, reminders.startHour, reminders.endHour);
-      res.json({ deleted, ...day });
+      res.json({ deleted, ...day, customTriggers });
     } catch (err) {
       next(err);
     }

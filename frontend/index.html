@@ -326,6 +326,21 @@ globalThis.tailwind.config = {
                   <span class="font-label text-label-lg">Screen scroll</span>
                 </button>
               </div>
+
+              <!-- Custom Trigger Input -->
+              <div class="flex flex-col sm:flex-row gap-gutter-sm pt-gutter-xs">
+                <input id="custom-trigger-input" type="text" maxlength="40" placeholder="Add your own trigger or activity (e.g. Deep work, Socializing...)" aria-label="Custom trigger or activity" class="flex-1 rounded-DEFAULT bg-light-surface-container-low border-0 px-gutter-md py-gutter-sm min-h-[42px] font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant transition-colors duration-state-change ease-state-change focus:bg-light-surface-container-lowest focus:ring-2 focus:ring-light-primary">
+                <button id="add-custom-trigger-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-light-surface-container text-light-on-surface px-gutter-md py-gutter-sm min-h-[42px] shrink-0 transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+                  <span class="font-label text-label-sm">Add trigger</span>
+                </button>
+              </div>
+
+              <!-- Optional Context Note -->
+              <div class="flex flex-col gap-gutter-xs pt-gutter-xs">
+                <label for="log-note-input" class="font-label text-label-sm text-light-on-surface-variant">What happened at this point? (optional note)</label>
+                <textarea id="log-note-input" rows="2" maxlength="1000" placeholder="Write a quick note about what made your dopamine spike or dip..." class="w-full rounded-DEFAULT bg-light-surface-container-low border-0 px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant resize-y transition-colors duration-state-change ease-state-change focus:bg-light-surface-container-lowest focus:ring-2 focus:ring-light-primary"></textarea>
+              </div>
             </div>
 
             <!-- Save / Clear Buttons -->
@@ -356,12 +371,106 @@ globalThis.tailwind.config = {
               </div>
             </header>
 
-            <div id="hourly-timeline-list" class="flex flex-col gap-gutter-sm max-h-[440px] overflow-y-auto pr-1">
+            <div id="hourly-timeline-list" class="flex flex-col gap-gutter-sm max-h-[540px] overflow-y-auto pr-1">
               <!-- Populated from backend -->
             </div>
           </article>
         </section>
       </div>
+
+      <!-- AI Dopamine Insights & Coaching Section -->
+      <section aria-labelledby="ai-insights-heading" id="ai-insights-section">
+        <article class="rounded-md md:rounded-xl bg-light-surface-container-lowest p-gutter-md md:p-gutter-xl flex flex-col gap-gutter-md md:gap-gutter-lg">
+          <header class="flex flex-wrap items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-headline-md text-light-primary" aria-hidden="true">auto_awesome</span>
+                <h2 id="ai-insights-heading" class="font-headline text-headline-md text-light-on-surface">AI dopamine insights</h2>
+              </div>
+              <p class="font-body text-body-md text-light-on-surface-variant max-w-prose">
+                Analyzes your logged hours, triggers, and notes to surface patterns and practical next steps.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-gutter-sm w-full sm:w-auto">
+              <select id="ai-range-select" aria-label="Analysis range" class="rounded-full bg-light-surface-container-low border-0 px-gutter-md py-gutter-sm min-h-[42px] font-label text-label-sm text-light-on-surface focus:ring-2 focus:ring-light-primary">
+                <option value="7">Last 7 days</option>
+                <option value="14" selected>Last 14 days</option>
+                <option value="30">Last 30 days</option>
+              </select>
+
+              <select id="ai-provider-select" aria-label="AI provider" class="rounded-full bg-light-surface-container-low border-0 px-gutter-md py-gutter-sm min-h-[42px] font-label text-label-sm text-light-on-surface focus:ring-2 focus:ring-light-primary">
+                <option value="auto">Auto AI</option>
+                <option value="gemini">Google Gemini</option>
+                <option value="grok">xAI Grok</option>
+              </select>
+
+              <button id="analyze-logs-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-sm min-h-[42px] transition-colors duration-state-change ease-state-change hover:bg-light-primary-container disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">psychology</span>
+                <span id="analyze-btn-label" class="font-label text-label-lg">Analyze my logs</span>
+              </button>
+            </div>
+          </header>
+
+          <!-- Optional Focus Question -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-gutter-sm">
+            <input id="ai-focus-input" type="text" maxlength="300" placeholder="Optional focus question (e.g. How do my afternoon habits affect my evening energy?)" aria-label="Optional AI focus question" class="flex-1 rounded-DEFAULT bg-light-surface-container-low border-0 px-gutter-md py-gutter-sm min-h-[44px] font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:bg-light-surface-container-lowest focus:ring-2 focus:ring-light-primary">
+            <span id="ai-status-msg" class="font-label text-label-sm text-light-on-surface-variant shrink-0" role="status"></span>
+          </div>
+
+          <!-- Pattern Metrics Row -->
+          <div id="ai-stats-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm md:gap-gutter-md">
+            <div class="rounded-md bg-light-surface-container-low p-gutter-sm md:p-gutter-md flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Logged readings</span>
+              <span id="ai-stat-count" class="font-title text-title-md text-light-on-surface tabular-nums">—</span>
+            </div>
+            <div class="rounded-md bg-light-surface-container-low p-gutter-sm md:p-gutter-md flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Average level</span>
+              <span id="ai-stat-avg" class="font-title text-title-md text-light-on-surface tabular-nums">—</span>
+            </div>
+            <div class="rounded-md bg-light-surface-container-low p-gutter-sm md:p-gutter-md flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Peak window</span>
+              <span id="ai-stat-peak" class="font-title text-title-md text-light-on-surface tabular-nums">—</span>
+            </div>
+            <div class="rounded-md bg-light-surface-container-low p-gutter-sm md:p-gutter-md flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Spike → dip cycles</span>
+              <span id="ai-stat-crashes" class="font-title text-title-md text-light-on-surface tabular-nums">—</span>
+            </div>
+          </div>
+
+          <!-- Setup Banner (shown when no AI key configured on Render) -->
+          <div id="ai-setup-banner" class="hidden rounded-md bg-light-secondary-container/45 p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-title text-title-md text-light-on-secondary-container">Connect an AI key on Render to enable personalized coaching</span>
+            <p id="ai-setup-text" class="font-body text-body-md text-light-on-secondary-container"></p>
+          </div>
+
+          <!-- AI Analysis Results -->
+          <div id="ai-result-container" class="hidden flex-col gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <span id="ai-meta-badge" class="inline-flex items-center gap-gutter-xs rounded-full bg-light-surface-variant text-light-on-surface-variant px-gutter-md py-gutter-xs font-mono text-mono-md"></span>
+            </div>
+
+            <div class="rounded-md bg-light-surface-container-low p-gutter-md">
+              <h3 class="font-title text-title-md text-light-on-surface mb-gutter-xs">Summary</h3>
+              <p id="ai-summary-text" class="font-body text-body-lg text-light-on-surface leading-relaxed"></p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+              <div class="rounded-md bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
+                <h3 class="font-title text-title-md text-light-on-surface">Patterns noticed</h3>
+                <ul id="ai-patterns-list" class="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface"></ul>
+              </div>
+
+              <div class="rounded-md bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
+                <h3 class="font-title text-title-md text-light-on-surface">Steps to improve</h3>
+                <ul id="ai-actions-list" class="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface"></ul>
+              </div>
+            </div>
+
+            <p id="ai-encouragement-text" class="hidden font-body text-body-md italic text-light-primary"></p>
+          </div>
+        </article>
+      </section>
     </main>
   </div>
 
@@ -394,8 +503,37 @@ globalThis.tailwind.config = {
       const dpOptions = document.querySelectorAll('.dp-option');
       const dpRange = document.getElementById('dopamine-range');
       const dpReadout = document.getElementById('dopamine-readout');
-      const activityChips = document.querySelectorAll('.activity-chip');
+      const activityChipsContainer = document.getElementById('activity-chips');
+      const customTriggerInput = document.getElementById('custom-trigger-input');
+      const addCustomTriggerBtn = document.getElementById('add-custom-trigger-btn');
+      const logNoteInput = document.getElementById('log-note-input');
       const saveBtn = document.getElementById('save-checkin-btn');
+
+      const PRESET_TRIGGERS = new Set([
+        'sunlight',
+        'movement',
+        'caffeine',
+        'cold shower',
+        'protein meal',
+        'music',
+        'screen scroll',
+      ]);
+      const knownCustomTriggers = [];
+
+      const aiRangeSelect = document.getElementById('ai-range-select');
+      const aiProviderSelect = document.getElementById('ai-provider-select');
+      const analyzeLogsBtn = document.getElementById('analyze-logs-btn');
+      const analyzeBtnLabel = document.getElementById('analyze-btn-label');
+      const aiFocusInput = document.getElementById('ai-focus-input');
+      const aiStatusMsg = document.getElementById('ai-status-msg');
+      const aiSetupBanner = document.getElementById('ai-setup-banner');
+      const aiSetupText = document.getElementById('ai-setup-text');
+      const aiResultContainer = document.getElementById('ai-result-container');
+      const aiMetaBadge = document.getElementById('ai-meta-badge');
+      const aiSummaryText = document.getElementById('ai-summary-text');
+      const aiPatternsList = document.getElementById('ai-patterns-list');
+      const aiActionsList = document.getElementById('ai-actions-list');
+      const aiEncouragementText = document.getElementById('ai-encouragement-text');
       const clearHourBtn = document.getElementById('clear-hour-btn');
       const saveFeedback = document.getElementById('save-feedback');
       const timelineList = document.getElementById('hourly-timeline-list');
@@ -476,18 +614,75 @@ globalThis.tailwind.config = {
         });
       }
 
-      function setTriggers(list) {
-        activityChips.forEach((chip) => {
-          const name = chip.getAttribute('data-activity');
-          const active = list.includes(name);
-          chip.setAttribute('aria-pressed', active ? 'true' : 'false');
-          if (active) {
-            chip.classList.remove('bg-light-surface-container', 'text-light-on-surface-variant', 'hover:bg-light-surface-container-high', 'hover:text-light-on-surface');
-            chip.classList.add('bg-light-primary-container', 'text-light-on-primary-container');
-          } else {
-            chip.classList.remove('bg-light-primary-container', 'text-light-on-primary-container');
-            chip.classList.add('bg-light-surface-container', 'text-light-on-surface-variant', 'hover:bg-light-surface-container-high', 'hover:text-light-on-surface');
+      function applyChipVisual(chip, active) {
+        chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+        if (active) {
+          chip.classList.remove('bg-light-surface-container', 'text-light-on-surface-variant', 'hover:bg-light-surface-container-high', 'hover:text-light-on-surface');
+          chip.classList.add('bg-light-primary-container', 'text-light-on-primary-container');
+        } else {
+          chip.classList.remove('bg-light-primary-container', 'text-light-on-primary-container');
+          chip.classList.add('bg-light-surface-container', 'text-light-on-surface-variant', 'hover:bg-light-surface-container-high', 'hover:text-light-on-surface');
+        }
+      }
+
+      function registerCustomTrigger(name) {
+        const cleaned = String(name || '').trim().slice(0, 40);
+        if (!cleaned) return null;
+        const lower = cleaned.toLowerCase();
+        if (PRESET_TRIGGERS.has(lower)) {
+          const preset = [...activityChipsContainer.querySelectorAll('.activity-chip')].find(
+            (c) => c.getAttribute('data-activity').toLowerCase() === lower
+          );
+          return preset ? preset.getAttribute('data-activity') : cleaned;
+        }
+        const existing = knownCustomTriggers.find((t) => t.toLowerCase() === lower);
+        if (existing) return existing;
+        knownCustomTriggers.push(cleaned);
+        return cleaned;
+      }
+
+      function renderCustomChips() {
+        activityChipsContainer.querySelectorAll('[data-custom-chip="true"]').forEach((el) => el.remove());
+        knownCustomTriggers.forEach((name) => {
+          const btn = document.createElement('button');
+          btn.setAttribute('aria-pressed', 'false');
+          btn.setAttribute('type', 'button');
+          btn.setAttribute('data-activity', name);
+          btn.setAttribute('data-custom-chip', 'true');
+          btn.className = 'activity-chip inline-flex items-center gap-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant px-gutter-md py-gutter-sm min-h-[40px] transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary';
+
+          const icon = document.createElement('span');
+          icon.className = 'material-symbols-outlined text-title-md';
+          icon.setAttribute('aria-hidden', 'true');
+          icon.textContent = 'label';
+
+          const label = document.createElement('span');
+          label.className = 'font-label text-label-lg';
+          label.textContent = name;
+
+          btn.appendChild(icon);
+          btn.appendChild(label);
+          activityChipsContainer.appendChild(btn);
+        });
+      }
+
+      function getSelectedTriggers() {
+        const chosen = [];
+        activityChipsContainer.querySelectorAll('.activity-chip').forEach((chip) => {
+          if (chip.getAttribute('aria-pressed') === 'true') {
+            chosen.push(chip.getAttribute('data-activity'));
           }
+        });
+        return chosen;
+      }
+
+      function setTriggers(list) {
+        (list || []).forEach((item) => registerCustomTrigger(item));
+        renderCustomChips();
+        const activeLower = new Set((list || []).map((t) => String(t).toLowerCase()));
+        activityChipsContainer.querySelectorAll('.activity-chip').forEach((chip) => {
+          const name = chip.getAttribute('data-activity');
+          applyChipVisual(chip, activeLower.has(name.toLowerCase()));
         });
       }
 
@@ -499,16 +694,19 @@ globalThis.tailwind.config = {
         if (slot && slot.status === 'logged' && slot.level !== null) {
           setDopamineLevel(slot.level);
           setTriggers(slot.triggers || []);
+          logNoteInput.value = slot.note || '';
           clearHourBtn.classList.remove('hidden');
           setFeedback(`Editing ${slot.hour} reading (${slot.level}% · ${slot.bandLabel}).`);
         } else if (slot && slot.status === 'skipped') {
           setDopamineLevel(55);
           setTriggers([]);
+          logNoteInput.value = '';
           clearHourBtn.classList.remove('hidden');
           setFeedback(`${slot.hour} was marked skipped — save a reading to replace it.`);
         } else {
           setDopamineLevel(55);
           setTriggers([]);
+          logNoteInput.value = '';
           clearHourBtn.classList.add('hidden');
           setFeedback(`Ready to log ${formatHour12(hour24)} on ${dayLabel.textContent}.`);
         }
@@ -615,6 +813,14 @@ globalThis.tailwind.config = {
 
           textWrap.appendChild(title);
           textWrap.appendChild(sub);
+
+          if (entry.note && entry.status === 'logged') {
+            const noteEl = document.createElement('p');
+            noteEl.className = 'font-body text-body-md text-light-on-surface/80 mt-gutter-xs break-words';
+            noteEl.textContent = entry.note;
+            textWrap.appendChild(noteEl);
+          }
+
           left.appendChild(dot);
           left.appendChild(textWrap);
 
@@ -768,7 +974,8 @@ globalThis.tailwind.config = {
 
             const inspectPoint = () => {
               const trigText = pt.triggers.length ? pt.triggers.join(' · ') : 'No triggers';
-              chartHoverDetail.textContent = `${pt.hour} · ${pt.level}% (${pt.bandLabel}) · ${trigText}`;
+              const noteSnippet = pt.note ? ` · "${pt.note.slice(0, 45)}${pt.note.length > 45 ? '…' : ''}"` : '';
+              chartHoverDetail.textContent = `${pt.hour} · ${pt.level}% (${pt.bandLabel}) · ${trigText}${noteSnippet}`;
             };
             circle.addEventListener('mouseenter', inspectPoint);
             circle.addEventListener('focus', inspectPoint);
@@ -785,10 +992,115 @@ globalThis.tailwind.config = {
         currentDate = dateStr;
         const data = await api.getDayLogs(currentDate);
         dayData = data;
+        if (Array.isArray(data.customTriggers)) {
+          data.customTriggers.forEach((t) => registerCustomTrigger(t));
+        }
+        if (data.slots) {
+          data.slots.forEach((s) => (s.triggers || []).forEach((t) => registerCustomTrigger(t)));
+        }
         if (data.reminders) reminderState = data.reminders;
         renderHeaderAndMetrics();
         renderReminders();
         selectHourSlot(selectedHour24);
+      }
+
+      function renderInsightStats(stats) {
+        if (!stats || !stats.totalEntries) {
+          document.getElementById('ai-stat-count').textContent = '0 logs';
+          document.getElementById('ai-stat-avg').textContent = '—';
+          document.getElementById('ai-stat-peak').textContent = '—';
+          document.getElementById('ai-stat-crashes').textContent = '—';
+          return;
+        }
+        document.getElementById('ai-stat-count').textContent = `${stats.totalEntries} (${stats.daysTracked}d)`;
+        document.getElementById('ai-stat-avg').textContent = `${stats.averageLevel}% · ${getBandLabel(stats.averageLevel)}`;
+        document.getElementById('ai-stat-peak').textContent = stats.peakWindow
+          ? `${stats.peakWindow.hour} (${stats.peakWindow.avg}%)`
+          : '—';
+        document.getElementById('ai-stat-crashes').textContent = String(stats.spikeCrashCount ?? 0);
+      }
+
+      function renderInsightResult(data) {
+        if (data.stats) renderInsightStats(data.stats);
+
+        if (Array.isArray(data.availableProviders)) {
+          const geminiOpt = aiProviderSelect.querySelector('option[value="gemini"]');
+          const grokOpt = aiProviderSelect.querySelector('option[value="grok"]');
+          const hasGemini = data.availableProviders.some((p) => p.id === 'gemini');
+          const hasGrok = data.availableProviders.some((p) => p.id === 'grok');
+          if (geminiOpt) geminiOpt.textContent = hasGemini ? 'Google Gemini (ready)' : 'Google Gemini (key needed)';
+          if (grokOpt) grokOpt.textContent = hasGrok ? 'xAI Grok (ready)' : 'xAI Grok (key needed)';
+        }
+
+        if (data.aiConfigured === false) {
+          aiSetupBanner.classList.remove('hidden');
+          aiSetupText.textContent =
+            data.setupHint ||
+            'Add GEMINI_API_KEY or GROK_API_KEY in Render Environment Variables to generate personalized AI coaching.';
+        } else {
+          aiSetupBanner.classList.add('hidden');
+        }
+
+        const insight = data.insight || data.latestInsight;
+        if (!insight) {
+          aiResultContainer.classList.add('hidden');
+          aiResultContainer.classList.remove('flex');
+          return;
+        }
+
+        const providerName = insight.provider === 'gemini' ? 'Google Gemini' : insight.provider === 'grok' ? 'xAI Grok' : insight.provider;
+        const when = insight.createdAt
+          ? new Date(insight.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+          : '';
+        aiMetaBadge.textContent = `${providerName} · ${insight.model} · ${insight.rangeDays}d${when ? ` · ${when}` : ''}`;
+        aiSummaryText.textContent = insight.summary;
+
+        aiPatternsList.innerHTML = '';
+        (insight.patterns || []).forEach((item) => {
+          const li = document.createElement('li');
+          li.className = 'flex items-start gap-gutter-sm';
+          const dot = document.createElement('span');
+          dot.className = 'w-2 h-2 rounded-full bg-light-primary mt-2 shrink-0';
+          dot.setAttribute('aria-hidden', 'true');
+          const txt = document.createElement('span');
+          txt.textContent = item;
+          li.appendChild(dot);
+          li.appendChild(txt);
+          aiPatternsList.appendChild(li);
+        });
+
+        aiActionsList.innerHTML = '';
+        (insight.actionSteps || []).forEach((item, idx) => {
+          const li = document.createElement('li');
+          li.className = 'flex items-start gap-gutter-sm';
+          const num = document.createElement('span');
+          num.className = 'font-mono text-mono-md text-light-primary shrink-0';
+          num.textContent = `${idx + 1}.`;
+          const txt = document.createElement('span');
+          txt.textContent = item;
+          li.appendChild(num);
+          li.appendChild(txt);
+          aiActionsList.appendChild(li);
+        });
+
+        if (insight.encouragement) {
+          aiEncouragementText.textContent = insight.encouragement;
+          aiEncouragementText.classList.remove('hidden');
+        } else {
+          aiEncouragementText.classList.add('hidden');
+        }
+
+        aiResultContainer.classList.remove('hidden');
+        aiResultContainer.classList.add('flex');
+      }
+
+      async function loadInsights() {
+        try {
+          const data = await api.getInsights();
+          renderInsightResult(data);
+        } catch {
+          // Keep page functional even if insights haven't run yet
+        }
       }
 
       dpOptions.forEach((btn) => {
@@ -801,18 +1113,32 @@ globalThis.tailwind.config = {
         setDopamineLevel(e.target.value);
       });
 
-      activityChips.forEach((chip) => {
-        chip.addEventListener('click', () => {
-          const isPressed = chip.getAttribute('aria-pressed') === 'true';
-          chip.setAttribute('aria-pressed', isPressed ? 'false' : 'true');
-          if (!isPressed) {
-            chip.classList.remove('bg-light-surface-container', 'text-light-on-surface-variant', 'hover:bg-light-surface-container-high', 'hover:text-light-on-surface');
-            chip.classList.add('bg-light-primary-container', 'text-light-on-primary-container');
-          } else {
-            chip.classList.remove('bg-light-primary-container', 'text-light-on-primary-container');
-            chip.classList.add('bg-light-surface-container', 'text-light-on-surface-variant', 'hover:bg-light-surface-container-high', 'hover:text-light-on-surface');
-          }
-        });
+      activityChipsContainer.addEventListener('click', (e) => {
+        const chip = e.target.closest('.activity-chip');
+        if (!chip) return;
+        const isPressed = chip.getAttribute('aria-pressed') === 'true';
+        applyChipVisual(chip, !isPressed);
+      });
+
+      function addCustomTriggerFromInput() {
+        const raw = customTriggerInput.value.trim();
+        if (!raw) return;
+        const currentSelected = getSelectedTriggers();
+        const addedName = registerCustomTrigger(raw);
+        if (addedName && !currentSelected.some((t) => t.toLowerCase() === addedName.toLowerCase())) {
+          currentSelected.push(addedName);
+        }
+        setTriggers(currentSelected);
+        customTriggerInput.value = '';
+        setFeedback(`Added "${addedName}" — click Save dopamine log to store it.`);
+      }
+
+      addCustomTriggerBtn.addEventListener('click', addCustomTriggerFromInput);
+      customTriggerInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addCustomTriggerFromInput();
+        }
       });
 
       prevDayBtn.addEventListener('click', () => {
@@ -838,28 +1164,52 @@ globalThis.tailwind.config = {
       });
 
       saveBtn.addEventListener('click', async () => {
-        const chosen = [];
-        activityChips.forEach((chip) => {
-          if (chip.getAttribute('aria-pressed') === 'true') {
-            chosen.push(chip.getAttribute('data-activity'));
-          }
-        });
+        const chosen = getSelectedTriggers();
+        const noteText = logNoteInput.value.trim() || null;
 
         saveBtn.disabled = true;
         try {
           const updatedDay = await api.saveHourLog(currentDate, selectedHour24, {
             level: selectedLevel,
             triggers: chosen,
+            note: noteText,
             status: 'logged',
           });
           dayData = updatedDay;
+          if (Array.isArray(updatedDay.customTriggers)) {
+            updatedDay.customTriggers.forEach((t) => registerCustomTrigger(t));
+          }
           renderHeaderAndMetrics();
           selectHourSlot(selectedHour24);
           setFeedback(`Saved ${formatHour12(selectedHour24)} dopamine reading (${selectedLevel}% · ${getBandLabel(selectedLevel)}).`);
+          loadInsights();
         } catch (err) {
           setFeedback(err.message, true);
         } finally {
           saveBtn.disabled = false;
+        }
+      });
+
+      analyzeLogsBtn.addEventListener('click', async () => {
+        analyzeLogsBtn.disabled = true;
+        analyzeBtnLabel.textContent = 'Analyzing...';
+        aiStatusMsg.textContent = '';
+        aiStatusMsg.classList.remove('text-light-error');
+        aiStatusMsg.classList.add('text-light-on-surface-variant');
+        try {
+          const rangeDays = Number(aiRangeSelect.value) || 14;
+          const provider = aiProviderSelect.value || 'auto';
+          const focusQuestion = aiFocusInput.value.trim();
+          const data = await api.analyzeInsights({ rangeDays, provider, focusQuestion });
+          renderInsightResult(data);
+          aiStatusMsg.textContent = data.aiConfigured ? 'Analysis updated.' : 'Pattern summary updated.';
+        } catch (err) {
+          aiStatusMsg.textContent = err.message;
+          aiStatusMsg.classList.remove('text-light-on-surface-variant');
+          aiStatusMsg.classList.add('text-light-error');
+        } finally {
+          analyzeLogsBtn.disabled = false;
+          analyzeBtnLabel.textContent = 'Analyze my logs';
         }
       });
 
@@ -870,6 +1220,7 @@ globalThis.tailwind.config = {
           renderHeaderAndMetrics();
           selectHourSlot(selectedHour24);
           setFeedback(`Cleared ${formatHour12(selectedHour24)} entry.`);
+          loadInsights();
         } catch (err) {
           setFeedback(err.message, true);
         }
@@ -931,7 +1282,7 @@ globalThis.tailwind.config = {
           if (activeUser && activeUser.firstName) {
             userGreetingText.textContent = `${activeUser.firstName} · Sign out`;
           }
-          await loadDay(currentDate);
+          await Promise.all([loadDay(currentDate), loadInsights()]);
         } catch (err) {
           if (err.status !== 401) {
             setFeedback(err.message, true);

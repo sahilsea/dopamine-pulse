@@ -51,4 +51,8 @@ export const env = {
   googleClientId: process.env.GOOGLE_CLIENT_ID?.trim() || '',
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET?.trim() || '',
   googleRedirectUri: process.env.GOOGLE_REDIRECT_URI?.trim() || '',
+  geminiApiKey: (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '').trim(),
+  geminiModel: (process.env.GEMINI_MODEL || 'gemini-flash-latest').trim(),
+  grokApiKey: (process.env.GROK_API_KEY || process.env.XAI_API_KEY || '').trim(),
+  grokModel: (process.env.GROK_MODEL || 'grok-4.7').trim(),
 };

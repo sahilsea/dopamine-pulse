@@ -9,6 +9,8 @@ import { createHealthRouter } from './routes/health.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createLogsRouter } from './routes/logs.js';
 import { createRemindersRouter } from './routes/reminders.js';
+import { createInsightsRouter } from './routes/insights.js';
+import { createAiAdvisor } from './services/aiAdvisor.js';
 
 export function createApp(db, options = {}) {
   const app = express();
@@ -53,6 +55,7 @@ export function createApp(db, options = {}) {
   });
 
   const requireAuth = createAuthMiddleware(db);
+  const aiAdvisor = options.aiAdvisor ?? createAiAdvisor();
 
   app.get('/', (_req, res) => {
     res.json({
@@ -67,6 +70,7 @@ export function createApp(db, options = {}) {
   app.use('/api/auth', authLimiter, createAuthRouter(db, requireAuth));
   app.use('/api/logs', requireAuth, createLogsRouter(db));
   app.use('/api/reminders', requireAuth, createRemindersRouter(db));
+  app.use('/api/insights', requireAuth, createInsightsRouter(db, aiAdvisor));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

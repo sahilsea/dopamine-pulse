@@ -101,6 +101,21 @@ ALLOWED_ORIGINS=https://dopamine-pulse.vercel.app
 
 ---
 
+## Step 6 — Optional: Enable AI Dopamine Insights (Gemini or Grok)
+
+On your Render Web Service (`dopamine-pulse-api`) → **Environment**, add one (or both) of these API keys:
+
+- **Google AI Studio (Gemini):**
+  - `GEMINI_API_KEY` = *(your key from Google AI Studio)*
+  - *(Optional)* `GEMINI_MODEL` = `gemini-flash-latest`
+- **xAI Grok:**
+  - `GROK_API_KEY` = *(your key from xAI Console)*
+  - *(Optional)* `GROK_MODEL` = `grok-4.7`
+
+Save changes on Render and your live **AI dopamine insights** panel will analyze your logs, triggers, and notes.
+
+---
+
 ## API Endpoint Reference
 
 | Method | Path | Auth | Description |
@@ -112,11 +127,13 @@ ALLOWED_ORIGINS=https://dopamine-pulse.vercel.app
 | `PATCH` | `/api/auth/me` | Bearer | Update `firstName` / `timezone` |
 | `POST` | `/api/auth/forgot-password` | Public | Issue password reset token |
 | `POST` | `/api/auth/reset-password` | Public | Reset password with token |
-| `GET` | `/api/logs?date=YYYY-MM-DD` | Bearer | Fetch single-day slots (7a–9p) + computed metrics |
-| `PUT` | `/api/logs/:date/:hour` | Bearer | Create or update an hour reading (`level`, `triggers`, `status`) |
+| `GET` | `/api/logs?date=YYYY-MM-DD` | Bearer | Fetch single-day slots (7a–9p), metrics & recent custom triggers |
+| `PUT` | `/api/logs/:date/:hour` | Bearer | Create or update an hour reading (`level`, `triggers`, `note`, `status`) |
 | `DELETE` | `/api/logs/:date/:hour` | Bearer | Clear a logged or skipped hour |
 | `GET` | `/api/logs/history?from=&to=` | Bearer | Daily summaries across up to 90 days |
 | `GET` | `/api/reminders` | Bearer | Fetch hourly prompt settings |
 | `PUT` | `/api/reminders` | Bearer | Update `enabled`, `startHour`, `endHour`, `snoozedUntil` |
 | `POST` | `/api/reminders/snooze` | Bearer | Snooze prompts (`{ minutes: 30 }`) |
 | `POST` | `/api/reminders/skip` | Bearer | Mark `{ date, hour }` as skipped |
+| `GET` | `/api/insights` | Bearer | Fetch AI configuration status, pattern stats, and latest insight |
+| `POST` | `/api/insights/analyze` | Bearer | Analyze logs over `rangeDays` using Gemini or Grok and save advice |

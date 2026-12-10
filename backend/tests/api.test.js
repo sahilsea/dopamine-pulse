@@ -8,9 +8,14 @@ process.env.JWT_SECRET = 'test-secret-for-dopamine-pulse-suite';
 
 const { createDatabase } = await import('../src/db/index.js');
 const { createApp } = await import('../src/app.js');
+const { createAiAdvisor } = await import('../src/services/aiAdvisor.js');
 
 let db;
 let app;
+
+function todayUtcDateStr() {
+  return new Date().toISOString().slice(0, 10);
+}
 
 /**
  * Dispatches an HTTP request directly through Express without binding a TCP socket.
@@ -322,6 +327,163 @@ describe('Dopamine Pulse Backend API', () => {
     assert.equal(skipped.data.entry.status, 'skipped');
     assert.equal(skipped.data.entry.level, null);
     assert.equal(skipped.data.metrics.skippedCount, 1);
+  });
+
+  test('custom triggers, reflection notes, and AI insights work end-to-end', async () => {
+    const user = await api('/api/auth/register', {
+      method: 'POST',
+      body: { email: 'insights@example.com', password: 'password123', firstName: 'Sam' },
+    });
+    const token = user.data.token;
+    const today = todayUtcDateStr();
+
+    // Analyzing with zero logs returns 400
+    const noLogs = await api('/api/insights/analyze', {
+      method: 'POST',
+      token,
+      body: { rangeDays: 14 },
+    });
+    assert.equal(noLogs.status, 400);
+    assert.equal(noLogs.data.error.code, 'NO_LOGS_TO_ANALYZE');
+
+    // Save entry with custom trigger + reflection note, then a crash entry 1 hour later
+    const spikeRes = await api(`/api/logs/${today}/10`, {
+      method: 'PUT',
+      token,
+      body: {
+        level: 90,
+        triggers: ['Deep work', 'Sunlight'],
+        note: 'Finished a big focus block outdoors with strong energy.',
+      },
+    });
+    assert.equal(spikeRes.status, 200);
+    assert.equal(spikeRes.data.entry.note, 'Finished a big focus block outdoors with strong energy.');
+    assert.deepEqual(spikeRes.data.entry.triggers, ['Deep work', 'Sunlight']);
+    assert.ok(spikeRes.data.customTriggers.includes('Deep work'));
+
+    const dipRes = await api(`/api/logs/${today}/11`, {
+      method: 'PUT',
+      token,
+      body: {
+        level: 38,
+        triggers: ['Late night scroll'],
+        note: 'Felt flat after scrolling too long without a break.',
+      },
+    });
+    assert.equal(dipRes.status, 200);
+
+    const dayFetch = await api(`/api/logs?date=${today}`, { token });
+    assert.equal(dayFetch.status, 200);
+    assert.ok(dayFetch.data.customTriggers.includes('Deep work'));
+    assert.ok(dayFetch.data.customTriggers.includes('Late night scroll'));
+    const slot10 = dayFetch.data.slots.find((s) => s.hour24 === 10);
+    assert.equal(slot10.note, 'Finished a big focus block outdoors with strong energy.');
+
+    // Default app has no AI keys configured: returns stats + setupHint cleanly
+    const unconfigured = await api('/api/insights/analyze', {
+      method: 'POST',
+      token,
+      body: { rangeDays: 7 },
+    });
+    assert.equal(unconfigured.status, 200);
+    assert.equal(unconfigured.data.aiConfigured, false);
+    assert.equal(unconfigured.data.stats.totalEntries, 2);
+    assert.equal(unconfigured.data.stats.spikeCrashCount, 1);
+    assert.ok(unconfigured.data.setupHint.includes('GEMINI_API_KEY'));
+
+    // Verify Gemini & Grok integration paths with mocked fetch against the same DB
+    let capturedCall = null;
+    const mockFetch = async (url, init) => {
+      capturedCall = { url: String(url), init };
+      if (String(url).includes('generativelanguage.googleapis.com')) {
+        return new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      text: JSON.stringify({
+                        summary: 'Morning sunlight lifted you to 90%, followed by a steep drop after scrolling.',
+                        patterns: ['Deep work + Sunlight peaked at 10:00 am (90%).', 'Sharp drop to 38% at 11:00 am.'],
+                        actionSteps: ['Take a 5-minute walk after high-focus blocks instead of scrolling.'],
+                        encouragement: 'Your morning baseline responds well to sunlight.',
+                      }),
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  summary: 'Grok noticed a 52-point swing between 10 am and 11 am.',
+                  patterns: ['High peak at 10 am, dip at 11 am.'],
+                  actionSteps: ['Buffer transitions with hydration and movement.'],
+                  encouragement: 'Steady small adjustments smooth the curve.',
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    };
+
+    const aiAdvisor = createAiAdvisor({
+      fetchFn: mockFetch,
+      geminiApiKey: 'fake-gemini-key',
+      geminiModel: 'gemini-flash-latest',
+      grokApiKey: 'fake-grok-key',
+      grokModel: 'grok-4.7',
+    });
+    const aiApp = createApp(db, { aiAdvisor, allowedOrigins: '*' });
+
+    const reqThroughAiApp = (path, opts) => {
+      const prevApp = app;
+      app = aiApp;
+      return api(path, opts).finally(() => {
+        app = prevApp;
+      });
+    };
+
+    const geminiRes = await reqThroughAiApp('/api/insights/analyze', {
+      method: 'POST',
+      token,
+      body: { rangeDays: 14, provider: 'gemini', focusQuestion: 'Why did I crash at 11am?' },
+    });
+    assert.equal(geminiRes.status, 200);
+    assert.equal(geminiRes.data.aiConfigured, true);
+    assert.equal(geminiRes.data.insight.provider, 'gemini');
+    assert.equal(geminiRes.data.insight.model, 'gemini-flash-latest');
+    assert.ok(capturedCall.url.includes('generativelanguage.googleapis.com'));
+    assert.equal(capturedCall.init.headers['x-goog-api-key'], 'fake-gemini-key');
+
+    const grokRes = await reqThroughAiApp('/api/insights/analyze', {
+      method: 'POST',
+      token,
+      body: { rangeDays: 14, provider: 'grok' },
+    });
+    assert.equal(grokRes.status, 200);
+    assert.equal(grokRes.data.insight.provider, 'grok');
+    assert.equal(grokRes.data.insight.model, 'grok-4.7');
+    assert.equal(capturedCall.url, 'https://api.x.ai/v1/chat/completions');
+    assert.equal(capturedCall.init.headers.Authorization, 'Bearer fake-grok-key');
+
+    // Latest insight persists in DB
+    const latestRes = await reqThroughAiApp('/api/insights', { token });
+    assert.equal(latestRes.status, 200);
+    assert.equal(latestRes.data.aiConfigured, true);
+    assert.equal(latestRes.data.availableProviders.length, 2);
+    assert.equal(latestRes.data.latestInsight.provider, 'grok');
   });
 
   test('CORS allows configured frontend origin and rejects disallowed origin', async () => {

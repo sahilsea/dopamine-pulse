@@ -51,3 +51,20 @@ CREATE TABLE IF NOT EXISTS reminder_settings (
   snoozed_until TIMESTAMPTZ,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS ai_insights (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider TEXT NOT NULL,
+  model TEXT NOT NULL,
+  range_days INTEGER NOT NULL DEFAULT 14,
+  summary TEXT NOT NULL,
+  patterns JSONB NOT NULL DEFAULT '[]'::jsonb,
+  action_steps JSONB NOT NULL DEFAULT '[]'::jsonb,
+  encouragement TEXT,
+  stats JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_ai_insights_user_created
+  ON ai_insights (user_id, created_at DESC);

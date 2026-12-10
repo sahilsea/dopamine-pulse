@@ -3,7 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import pg from 'pg';
 import { env } from '../config/env.js';
-import { getBandLabel, DEFAULT_START_HOUR, DEFAULT_END_HOUR } from '../utils/dopamine.js';
+import { getBandLabel, ALLOWED_TRIGGERS, DEFAULT_START_HOUR, DEFAULT_END_HOUR } from '../utils/dopamine.js';
 
 const { Pool } = pg;
 
@@ -65,6 +65,33 @@ function mapLog(row) {
     note: row.note || null,
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
+  };
+}
+
+function parseJsonValue(val, fallback) {
+  if (val === null || val === undefined) return fallback;
+  if (typeof val === 'object') return val;
+  try {
+    return JSON.parse(val);
+  } catch {
+    return fallback;
+  }
+}
+
+function mapInsight(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    userId: row.user_id,
+    provider: row.provider,
+    model: row.model,
+    rangeDays: Number(row.range_days),
+    summary: row.summary,
+    patterns: parseTriggers(row.patterns),
+    actionSteps: parseTriggers(row.action_steps),
+    encouragement: row.encouragement || null,
+    stats: parseJsonValue(row.stats, {}),
+    createdAt: toIso(row.created_at),
   };
 }
 
@@ -205,6 +232,23 @@ export async function createDatabase(options = {}) {
         snoozed_until TEXT,
         updated_at TEXT NOT NULL
       );
+
+      CREATE TABLE IF NOT EXISTS ai_insights (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        provider TEXT NOT NULL,
+        model TEXT NOT NULL,
+        range_days INTEGER NOT NULL DEFAULT 14,
+        summary TEXT NOT NULL,
+        patterns TEXT NOT NULL DEFAULT '[]',
+        action_steps TEXT NOT NULL DEFAULT '[]',
+        encouragement TEXT,
+        stats TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_ai_insights_user_created
+        ON ai_insights (user_id, created_at DESC);
     `);
   }
 
@@ -361,6 +405,32 @@ export async function createDatabase(options = {}) {
       );
       return res.changes > 0;
     },
+
+    async getRecentCustomTriggers(userId, maxTriggers = 16) {
+      const rows = await queryAll(
+        `SELECT triggers FROM dopamine_logs
+         WHERE user_id = ? AND status = 'logged'
+         ORDER BY updated_at DESC
+         LIMIT 200`,
+        [userId]
+      );
+      const presetLower = new Set(ALLOWED_TRIGGERS.map((t) => t.toLowerCase()));
+      const seen = new Set();
+      const custom = [];
+
+      for (const row of rows) {
+        const list = parseTriggers(row.triggers);
+        for (const item of list) {
+          const cleaned = String(item || '').trim();
+          const key = cleaned.toLowerCase();
+          if (!cleaned || presetLower.has(key) || seen.has(key)) continue;
+          seen.add(key);
+          custom.push(cleaned);
+          if (custom.length >= maxTriggers) return custom;
+        }
+      }
+      return custom;
+    },
   };
 
   const reminders = {
@@ -404,6 +474,40 @@ export async function createDatabase(options = {}) {
     },
   };
 
+  const insights = {
+    async save({ userId, provider, model, rangeDays, summary, patterns = [], actionSteps = [], encouragement = null, stats = {} }) {
+      const id = crypto.randomUUID();
+      const now = new Date().toISOString();
+      await execute(
+        `INSERT INTO ai_insights (id, user_id, provider, model, range_days, summary, patterns, action_steps, encouragement, stats, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          id,
+          userId,
+          provider,
+          model,
+          rangeDays,
+          summary,
+          JSON.stringify(patterns),
+          JSON.stringify(actionSteps),
+          encouragement,
+          JSON.stringify(stats),
+          now,
+        ]
+      );
+      const row = await queryOne(`SELECT * FROM ai_insights WHERE id = ?`, [id]);
+      return mapInsight(row);
+    },
+
+    async getLatest(userId) {
+      const row = await queryOne(
+        `SELECT * FROM ai_insights WHERE user_id = ? ORDER BY created_at DESC LIMIT 1`,
+        [userId]
+      );
+      return mapInsight(row);
+    },
+  };
+
   return {
     dialect: isPostgres ? 'postgres' : 'sqlite',
     migrate,
@@ -413,5 +517,6 @@ export async function createDatabase(options = {}) {
     passwordResets,
     logs,
     reminders,
+    insights,
   };
 }

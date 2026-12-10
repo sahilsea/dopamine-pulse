@@ -184,5 +184,16 @@
         body: { date: dateStr, hour: hour24 },
       });
     },
+
+    async getInsights() {
+      return request('/api/insights');
+    },
+
+    async analyzeInsights({ rangeDays = 14, provider = 'auto', focusQuestion = '' } = {}) {
+      return request('/api/insights/analyze', {
+        method: 'POST',
+        body: { rangeDays, provider, focusQuestion },
+      });
+    },
   };
 })();
